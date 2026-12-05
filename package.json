@@ -1,0 +1,24 @@
+{
+  "name": "paper-terminal",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Terminal-style paper trading platform for US stocks",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=20.9"
+  },
+  "scripts": {
+    "dev": "npm run dev --workspaces --if-present",
+    "dev:web": "npm run dev -w web",
+    "dev:server": "npm run dev -w server",
+    "build": "npm run build --workspaces --if-present",
+    "lint": "npm run lint --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "db:generate": "npm run generate -w @paper/db",
+    "db:migrate": "npm run migrate -w @paper/db",
+    "db:studio": "npm run studio -w @paper/db"
+  }
+}
