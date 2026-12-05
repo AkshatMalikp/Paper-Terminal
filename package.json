@@ -11,7 +11,7 @@
     "node": ">=20.9"
   },
   "scripts": {
-    "dev": "npm run dev --workspaces --if-present",
+    "dev": "concurrently -k -n web,server -c blue,green \"npm:dev:web\" \"npm:dev:server\"",
     "dev:web": "npm run dev -w web",
     "dev:server": "npm run dev -w server",
     "build": "npm run build --workspaces --if-present",
@@ -20,5 +20,8 @@
     "db:generate": "npm run generate -w @paper/db",
     "db:migrate": "npm run migrate -w @paper/db",
     "db:studio": "npm run studio -w @paper/db"
+  },
+  "devDependencies": {
+    "concurrently": "^10.1.0"
   }
 }

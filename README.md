@@ -28,17 +28,17 @@ packages/
 
 ## Getting started
 
-Requires Node.js 20.9+ and Docker (or any Postgres).
+Requires Node.js 20.9+ and Postgres (Homebrew `postgresql@17`, Docker, or a hosted one such as Neon).
 
 ```bash
 npm install
 cp .env.example .env          # then fill in the values
-docker compose up -d          # local Postgres on :5432
+docker compose up -d          # or: brew services start postgresql@17 && createdb paper_terminal
 npm run db:migrate            # apply migrations
 npm run dev                   # web on :3000, server on :4000
 ```
 
-Generate `BETTER_AUTH_SECRET` with `openssl rand -base64 32`. Alpaca keys come from a free paper account at https://app.alpaca.markets. Without Alpaca keys the dashboard shows sample chart data.
+With Homebrew Postgres, `DATABASE_URL` is `postgres://<your-mac-username>@localhost:5432/paper_terminal` (no password). Generate `BETTER_AUTH_SECRET` with `openssl rand -base64 32`. Alpaca keys come from a free paper account at https://app.alpaca.markets. Without Alpaca keys the dashboard shows sample chart data.
 
 ## Scripts
 
