@@ -65,18 +65,29 @@ interface Readout {
   ma: (number | null)[];
 }
 
-const price = (n: number) => n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+type ChartSource = "alpaca" | "sample" | "yahoo" | "proxy";
+const SOURCE_LABEL: Record<ChartSource, string> = {
+  alpaca: "Alpaca IEX",
+  sample: "sample data",
+  yahoo: "Yahoo Finance (delayed)",
+  proxy: "simulated from ETF proxy",
+};
 
 export function AdvancedChart({
   symbol,
   initialRange,
   initialBars,
   initialSource,
+  barsUrl = "/api/market/bars",
+  decimals = 2,
 }: {
   symbol: string;
   initialRange: ChartRange;
   initialBars: Bar[];
-  initialSource: "alpaca" | "sample";
+  initialSource: ChartSource;
+  /** Endpoint that takes ?symbol=&range= and returns { source, bars }. */
+  barsUrl?: string;
+  decimals?: number;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<IChartApi | null>(null);
@@ -94,6 +105,7 @@ export function AdvancedChart({
   const [hover, setHover] = useState<Readout | null>(null);
 
   const cfg = RANGE_CONFIG[data.range];
+  const price = (v: number) => v.toLocaleString("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
   const toTime = useCallback(
     (b: Bar) => (cfg.intraday ? (nyWallSeconds(b.time) as Time) : (nyDate(b.time) as Time)),
     [cfg.intraday],
@@ -167,6 +179,7 @@ export function AdvancedChart({
       wickDownColor: DOWN,
       borderVisible: false,
       priceLineColor: "rgba(255,255,255,0.35)",
+      priceFormat: { type: "price", precision: decimals, minMove: 1 / 10 ** decimals },
     });
     const ma = MA.map((m) =>
       chart.addSeries(LineSeries, {
@@ -175,6 +188,7 @@ export function AdvancedChart({
         priceLineVisible: false,
         lastValueVisible: false,
         crosshairMarkerVisible: false,
+        priceFormat: { type: "price", precision: decimals, minMove: 1 / 10 ** decimals },
       }),
     );
     const volume = chart.addSeries(
@@ -192,7 +206,7 @@ export function AdvancedChart({
       chartRef.current = null;
       seriesRef.current = null;
     };
-  }, []);
+  }, [decimals]);
 
   // Push data whenever it changes.
   useEffect(() => {
@@ -250,9 +264,9 @@ export function AdvancedChart({
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch(`/api/market/bars?symbol=${encodeURIComponent(symbol)}&range=${next}`);
+      const res = await fetch(`${barsUrl}?symbol=${encodeURIComponent(symbol)}&range=${next}`);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const body = (await res.json()) as { source: "alpaca" | "sample"; bars: Bar[] };
+      const body = (await res.json()) as { source: ChartSource; bars: Bar[] };
       setData({ range: next, bars: body.bars, source: body.source });
     } catch {
       setError("Couldn't load that timeframe. Try again.");
@@ -360,7 +374,7 @@ export function AdvancedChart({
       <div className="flex items-center justify-between border-t border-white/10 px-4 py-2 text-[11px] text-white/35">
         <span>
           {cfg.alpaca === "1Day" ? "Daily" : cfg.alpaca.replace("Min", "-minute").replace("1Hour", "Hourly")} candles ·{" "}
-          {data.source === "alpaca" ? "Alpaca IEX" : "sample data"} · times in New York
+          {SOURCE_LABEL[data.source]} · times in New York
         </span>
         {error && <span className="text-rose-300">{error}</span>}
       </div>

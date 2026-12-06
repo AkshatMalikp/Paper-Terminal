@@ -28,7 +28,7 @@ export function StockTabs({ d }: { d: StockDetails }) {
   const counts: Partial<Record<Tab, number>> = { News: d.news.length, Trades: d.trades.length };
 
   return (
-    <section className="glass overflow-hidden rounded-3xl">
+    <section className="glass overflow-hidden rounded-2xl">
       <div className="flex gap-1 overflow-x-auto border-b border-white/10 px-3 pt-3" role="tablist">
         {TABS.map((t) => (
           <button
@@ -48,7 +48,7 @@ export function StockTabs({ d }: { d: StockDetails }) {
           </button>
         ))}
       </div>
-      <div className="p-6" role="tabpanel">
+      <div className="p-4 lg:p-5" role="tabpanel">
         {tab === "Overview" && <Overview d={d} />}
         {tab === "Performance" && <Performance d={d} />}
         {tab === "Technicals" && <Technicals d={d} />}

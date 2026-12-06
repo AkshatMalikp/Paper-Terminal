@@ -15,7 +15,7 @@ export function TickerTape({ items }: { items: TickerSummary[] }) {
     </div>
   );
   return (
-    <div className="glass group overflow-hidden rounded-xl py-2 [mask-image:linear-gradient(90deg,transparent,black_8%,black_92%,transparent)]">
+    <div className="group overflow-hidden rounded-xl bg-white/[0.03] py-2 [mask-image:linear-gradient(90deg,transparent,black_8%,black_92%,transparent)]">
       <div className="flex w-max animate-[tape_40s_linear_infinite] group-hover:[animation-play-state:paused]">
         {row(false)}
         {row(true)}

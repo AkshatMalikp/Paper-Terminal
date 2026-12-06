@@ -5,7 +5,8 @@ import { useEffect, useId, useRef, useState } from "react";
 
 type Result = { symbol: string; name: string };
 
-export function TickerSearch({ autoFocus = false }: { autoFocus?: boolean }) {
+export function TickerSearch({ autoFocus = false, size = "lg" }: { autoFocus?: boolean; size?: "sm" | "lg" }) {
+  const sm = size === "sm";
   const router = useRouter();
   const listId = useId();
   const [query, setQuery] = useState("");
@@ -68,7 +69,7 @@ export function TickerSearch({ autoFocus = false }: { autoFocus?: boolean }) {
 
   return (
     <div ref={boxRef} className="relative w-full">
-      <div className="glass flex items-center gap-3 rounded-2xl px-5 py-4">
+      <div className={`glass flex items-center gap-3 ${sm ? "rounded-xl px-3 py-2" : "rounded-2xl px-5 py-4"}`}>
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" className="text-white/40" aria-hidden>
           <circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="2" />
           <path d="m20 20-3.5-3.5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
@@ -83,10 +84,10 @@ export function TickerSearch({ autoFocus = false }: { autoFocus?: boolean }) {
           aria-expanded={open && results.length > 0}
           aria-controls={listId}
           aria-autocomplete="list"
-          placeholder="Search a ticker or company, e.g. AAPL or Tesla"
-          className="flex-1 bg-transparent text-base text-white outline-none placeholder:text-white/35"
+          placeholder={sm ? "Search ticker or company" : "Search a ticker or company, e.g. AAPL or Tesla"}
+          className={`min-w-0 flex-1 bg-transparent text-white outline-none placeholder:text-white/35 ${sm ? "text-sm" : "text-base"}`}
         />
-        <kbd className="hidden rounded-md border border-white/15 px-2 py-0.5 font-mono text-xs text-white/40 sm:block">
+        <kbd className={`${sm ? "hidden" : "hidden sm:block"} rounded-md border border-white/15 px-2 py-0.5 font-mono text-xs text-white/40`}>
           Enter
         </kbd>
       </div>

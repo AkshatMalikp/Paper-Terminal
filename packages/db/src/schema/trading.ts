@@ -164,3 +164,61 @@ export const backtests = pgTable("backtests", {
   trades: integer("trades"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
+
+// ---------- futures (paper) ----------
+// Prices need more decimals than stocks (6E ticks are 0.00005).
+const fprice = (name: string) => numeric(name, { precision: 18, scale: 6 });
+
+/**
+ * One row per contract root (ES, CL, ...). qty is signed: positive long, negative short.
+ * P&L is marked to market: settlePrice is the last price the position was settled at,
+ * and settled P&L has already moved into the account's cash.
+ */
+export const futuresPositions = pgTable(
+  "futures_positions",
+  {
+    accountId: uuid("account_id")
+      .notNull()
+      .references(() => paperAccounts.id, { onDelete: "cascade" }),
+    symbol: text("symbol").notNull(),
+    qty: integer("qty").notNull(),
+    avgPrice: fprice("avg_price").notNull(),
+    settlePrice: fprice("settle_price").notNull(),
+    settledOn: date("settled_on").notNull(),
+    realizedPnl: money("realized_pnl").notNull().default("0"),
+  },
+  (t) => [primaryKey({ columns: [t.accountId, t.symbol] })],
+);
+
+export const futuresOrders = pgTable("futures_orders", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  accountId: uuid("account_id")
+    .notNull()
+    .references(() => paperAccounts.id, { onDelete: "cascade" }),
+  symbol: text("symbol").notNull(),
+  side: orderSide("side").notNull(),
+  type: orderType("type").notNull(),
+  qty: integer("qty").notNull(),
+  limitPrice: fprice("limit_price"),
+  status: orderStatus("status").notNull().default("open"),
+  fillPrice: fprice("fill_price"),
+  fee: money("fee").notNull().default("0"),
+  realizedPnl: money("realized_pnl"),
+  note: text("note"), // e.g. "Margin call liquidation", or the rejection reason
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+  filledAt: timestamp("filled_at"),
+});
+
+// Daily variation-margin cash flows, so the portfolio can show them.
+export const futuresSettlements = pgTable("futures_settlements", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  accountId: uuid("account_id")
+    .notNull()
+    .references(() => paperAccounts.id, { onDelete: "cascade" }),
+  symbol: text("symbol").notNull(),
+  qty: integer("qty").notNull(),
+  fromPrice: fprice("from_price").notNull(),
+  toPrice: fprice("to_price").notNull(),
+  amount: money("amount").notNull(),
+  createdAt: timestamp("created_at").notNull().defaultNow(),
+});

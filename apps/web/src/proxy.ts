@@ -23,5 +23,5 @@ export function proxy(request: NextRequest) {
 
 export const config = {
   // Only protected routes and the auth pages run through the proxy.
-  matcher: ["/dashboard/:path*", "/sign-in", "/sign-up"],
+  matcher: ["/dashboard/:path*", "/portfolio/:path*", "/sign-in", "/sign-up"],
 };

@@ -3,27 +3,24 @@ import { Suspense } from "react";
 import { NewsCard } from "@/components/market/news-card";
 import { StockCard } from "@/components/market/stock-card";
 import { TickerSearch } from "@/components/market/ticker-search";
-import { TickerTape } from "@/components/market/ticker-tape";
-import { SiteHeader } from "@/components/site-header";
+import { AppShell } from "@/components/shell/app-shell";
 import { getTopTickers } from "@/lib/market";
 import { getNews } from "@/lib/news";
 
 export default function Home() {
   return (
-    <div className="relative min-h-screen px-4 pb-20 pt-3">
-      <div className="aurora" aria-hidden />
-      <SiteHeader />
-
-      <main className="mx-auto max-w-6xl">
-        <div className="mt-12 flex flex-col items-center">
-          <h1 className="text-center text-4xl font-semibold tracking-tight text-white sm:text-5xl">
-            Trade the market. <span className="text-accent">Risk nothing.</span>
-          </h1>
-          <p className="mt-3 max-w-xl text-center text-white/55">
-            Live US stock data, real charts and $100,000 in paper cash to practise with.
-          </p>
-          <div className="mt-8 w-full max-w-2xl">
-            <TickerSearch />
+    <AppShell>
+      <div className="space-y-3">
+        <div className="glass relative flex flex-wrap items-center justify-between gap-3 overflow-hidden rounded-2xl px-5 py-4">
+          <div className="pointer-events-none absolute -left-10 -top-16 h-40 w-72 rounded-full bg-amber-400/10 blur-3xl" />
+          <div className="relative">
+            <h1 className="text-xl font-semibold tracking-tight text-white sm:text-2xl">
+              Trade the market. <span className="text-accent">Risk nothing.</span>
+            </h1>
+            <p className="text-sm text-white/50">Live US stock data, real charts and $100,000 in paper cash to practise with.</p>
+          </div>
+          <div className="relative w-full sm:w-96 lg:hidden">
+            <TickerSearch size="sm" />
           </div>
         </div>
 
@@ -34,16 +31,16 @@ export default function Home() {
         <Suspense fallback={<NewsSkeleton />}>
           <NewsSection />
         </Suspense>
-      </main>
-    </div>
+      </div>
+    </AppShell>
   );
 }
 
 function SectionHeader({ title, subtitle, badge, live }: { title: string; subtitle: string; badge: string; live: boolean }) {
   return (
-    <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+    <div className="mb-3 flex flex-wrap items-end justify-between gap-2">
       <div>
-        <h2 className="text-xl font-semibold text-white">{title}</h2>
+        <h2 className="text-lg font-semibold text-white">{title}</h2>
         <p className="text-sm text-white/45">{subtitle}</p>
       </div>
       <span
@@ -64,15 +61,14 @@ async function StocksSection() {
   const live = source === "alpaca";
 
   return (
-    <section className="mt-14">
+    <section className="pt-2">
       <SectionHeader
         title="Most active today"
         subtitle="Top 10 US stocks by volume"
         live={live}
         badge={live ? "Live · Alpaca IEX" : "Sample prices · add Alpaca keys for live data"}
       />
-      <TickerTape items={items} />
-      <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
         {items.map((t, i) => (
           <StockCard key={t.symbol} t={t} rank={i + 1} />
         ))}
@@ -86,7 +82,7 @@ async function NewsSection() {
   const { source, items, now } = await getNews(12);
 
   return (
-    <section className="mt-16">
+    <section id="news" className="scroll-mt-24 pt-2">
       <SectionHeader
         title="Market news"
         subtitle="The latest financial headlines. Click a card to read the full story."
@@ -94,7 +90,7 @@ async function NewsSection() {
         badge={source === "alpaca" ? "Alpaca News" : source === "rss" ? "MarketWatch · CNBC · Investing.com" : "Unavailable"}
       />
       {items.length ? (
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
           {items.map((n) => (
             <NewsCard key={n.id} item={n} now={now} />
           ))}
@@ -110,7 +106,7 @@ async function NewsSection() {
 
 function StocksSkeleton() {
   return (
-    <div className="mt-14 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+    <div className="grid grid-cols-2 gap-3 pt-10 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
       {Array.from({ length: 10 }, (_, i) => (
         <div key={i} className="glass h-44 animate-pulse rounded-2xl" />
       ))}
@@ -120,7 +116,7 @@ function StocksSkeleton() {
 
 function NewsSkeleton() {
   return (
-    <div className="mt-16 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 pt-10 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
       {Array.from({ length: 8 }, (_, i) => (
         <div key={i} className="glass aspect-square animate-pulse rounded-2xl" />
       ))}

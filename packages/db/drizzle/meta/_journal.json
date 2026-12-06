@@ -8,6 +8,13 @@
       "when": 1796511871100,
       "tag": "0000_young_nighthawk",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796516723391,
+      "tag": "0001_futures",
+      "breakpoints": true
     }
   ]
 }

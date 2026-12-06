@@ -1,6 +1,6 @@
 /** Tiny SVG line + area chart. Pure markup, so it renders on the server. */
-export function Sparkline({ values, up, id }: { values: number[]; up: boolean; id: string }) {
-  if (values.length < 2) return <div className="h-12" />;
+export function Sparkline({ values, up, id, className = "h-12" }: { values: number[]; up: boolean; id: string; className?: string }) {
+  if (values.length < 2) return <div className={className} />;
   const w = 160;
   const h = 48;
   const min = Math.min(...values);
@@ -12,7 +12,7 @@ export function Sparkline({ values, up, id }: { values: number[]; up: boolean; i
   const color = up ? "#34d399" : "#fb7185";
 
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className="h-12 w-full" aria-hidden>
+    <svg viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" className={`${className} w-full`} aria-hidden>
       <defs>
         <linearGradient id={`spark-${id}`} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor={color} stopOpacity="0.35" />
