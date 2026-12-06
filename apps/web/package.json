@@ -7,7 +7,8 @@
     "build": "dotenv -c -e ../../.env -- next build",
     "start": "dotenv -c -e ../../.env -- next start",
     "lint": "eslint",
-    "typecheck": "next typegen && tsc --noEmit"
+    "typecheck": "next typegen && tsc --noEmit",
+    "saved-backtests": "dotenv -c -e ../../.env -- tsx scripts/saved-backtests.ts"
   },
   "dependencies": {
     "@paper/core": "*",

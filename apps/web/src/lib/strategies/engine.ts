@@ -11,24 +11,20 @@
 //   carver_s30  calendar spreads, daily, individual expiries (e.g. CLG27 / CLQ27)
 //   carver_s27  fast mean reversion, every few minutes while the page is open, limit orders
 import { schema } from "@paper/db";
-import { and, desc, eq, inArray, isNull, like, lt, or } from "drizzle-orm";
+import { and, desc, eq, inArray, isNull, like, lt, or, sql } from "drizzle-orm";
 import { db } from "../db";
 import { getContract } from "../futures/contracts";
 import { getDailyCloses } from "../futures/data";
 import { getFuturesAccount, placeFuturesOrder, tradingDate } from "../futures/engine";
 import { getOrCreateAccount } from "../trading";
 import { runStrategyEngine } from "./python";
-import { getStrategy, marketForContract, resolveChoices, STRATEGIES, type StrategyDef, type StrategyId } from "./universe";
+import { type BacktestParams, basePayload, savedKey, type ValidParams, validateParams } from "./backtest-params";
+import { getStrategy, marketForContract, STRATEGIES, type StrategyDef, type StrategyId } from "./universe";
 
-const { strategyDeployments, strategyRuns, futuresPositions, futuresOrders } = schema;
+export type { BacktestParams } from "./backtest-params";
 
-export interface BacktestParams {
-  strategy?: StrategyId; // default carver_s8
-  capital: number;
-  riskTarget: number;
-  symbols: string[];
-  structure?: string; // carver_s30: spread | triplet
-}
+const { strategyDeployments, strategyRuns, futuresPositions, futuresOrders, savedBacktests } = schema;
+
 
 export interface PortfolioStats {
   start: string;
@@ -101,6 +97,8 @@ export interface BacktestResult {
   warnings?: string[];
   costs_note?: string;
   legs_at_data_end?: Record<string, string>;
+  /** Present when the result was read from the saved results (hosted site) rather than computed now. */
+  saved?: { exact: boolean; capital: number; risk_target: number; symbols: string; structure: string | null; computed_at: string };
 }
 
 // ---------- signal shapes returned by Python ----------
@@ -208,36 +206,6 @@ interface S30State {
 const n = (v: string | number | null | undefined) => (v == null ? 0 : Number(v));
 const INTRADAY_EVERY_MS = 5 * 60 * 1000;
 
-function validateParams(p: BacktestParams) {
-  const def = getStrategy(p.strategy ?? "carver_s8");
-  if (!def) return { ok: false as const, message: "Unknown strategy." };
-  const capital = Number(p.capital);
-  const riskTarget = Number(p.riskTarget);
-  if (!Number.isFinite(capital) || capital < 10_000 || capital > 100_000_000) return { ok: false as const, message: "Capital must be between $10,000 and $100,000,000." };
-  if (!Number.isFinite(riskTarget) || riskTarget < def.risk.min / 100 - 1e-9 || riskTarget > def.risk.max / 100 + 1e-9) {
-    return { ok: false as const, message: `Risk target must be between ${def.risk.min}% and ${def.risk.max}%.` };
-  }
-  let structure: string | undefined;
-  if (def.structures) {
-    structure = p.structure ?? def.structures[0]!.id;
-    if (!def.structures.some((s) => s.id === structure)) return { ok: false as const, message: "Pick spread or triplet." };
-  }
-  const r = resolveChoices(def, (p.symbols ?? []).map(String));
-  if (!r.ok) return r;
-  return { ok: true as const, def, capital, riskTarget, structure, choices: r.choices };
-}
-
-type Valid = Extract<ReturnType<typeof validateParams>, { ok: true }>;
-
-function basePayload(v: Valid) {
-  return {
-    capital: v.capital,
-    risk_target: v.riskTarget,
-    ...(v.structure ? { structure: v.structure } : {}),
-    instruments: v.choices.map(({ symbol, data, c }) => ({ symbol, data, multiplier: c.multiplier, tick: c.tick, fee: c.fee })),
-  };
-}
-
 // ---------- backtest ----------
 
 const backtestCache = new Map<string, { at: number; result: BacktestResult }>();
@@ -246,6 +214,7 @@ const BACKTEST_TTL = 6 * 60 * 60 * 1000;
 export async function runBacktest(p: BacktestParams): Promise<{ ok: true; result: BacktestResult } | { ok: false; message: string }> {
   const v = validateParams(p);
   if (!v.ok) return v;
+  if (process.env.BACKTEST_SOURCE === "saved") return savedBacktest(v);
   const payload = basePayload(v);
   const key = JSON.stringify([v.def.id, payload]);
   const hit = backtestCache.get(key);
@@ -258,6 +227,44 @@ export async function runBacktest(p: BacktestParams): Promise<{ ok: true; result
     console.error("[strategies] backtest failed", e);
     return { ok: false, message: `Backtest failed: ${(e as Error).message}` };
   }
+}
+
+/**
+ * Hosted site: the research data isn't there, so backtests come from results computed on the
+ * owner's machine. Exact settings if saved, otherwise the closest saved run with the same markets
+ * (nearest capital and risk), labelled as such.
+ */
+async function savedBacktest(v: ValidParams): Promise<{ ok: true; result: BacktestResult } | { ok: false; message: string }> {
+  const k = savedKey(v);
+  const sameMarkets = and(
+    eq(savedBacktests.strategy, v.def.id),
+    v.structure ? eq(savedBacktests.structure, v.structure) : isNull(savedBacktests.structure),
+    eq(savedBacktests.markets, k.markets),
+  );
+  const closeness = sql`abs(ln(${savedBacktests.capital}::float8 / ${v.capital})) + 4 * abs(${savedBacktests.riskTarget}::float8 - ${v.riskTarget})
+    + case when ${savedBacktests.symbols} = ${k.symbols} then 0 else 0.5 end`;
+  const [row] = await db
+    .select()
+    .from(savedBacktests)
+    .where(or(eq(savedBacktests.key, k.key), sameMarkets))
+    .orderBy(sql`case when ${savedBacktests.key} = ${k.key} then 0 else 1 end`, closeness)
+    .limit(1);
+  if (!row) return { ok: false, message: "No saved backtest for these markets yet. Backtests on this site come from results computed on research data offline." };
+  const result = row.result as unknown as BacktestResult;
+  return {
+    ok: true,
+    result: {
+      ...result,
+      saved: {
+        exact: row.key === k.key,
+        capital: n(row.capital),
+        risk_target: n(row.riskTarget),
+        symbols: row.symbols,
+        structure: row.structure,
+        computed_at: row.computedAt.toISOString(),
+      },
+    },
+  };
 }
 
 // ---------- deployments ----------

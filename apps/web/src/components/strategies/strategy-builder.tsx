@@ -264,6 +264,14 @@ export function StrategyBuilder({
                   {stats?.start} to {stats?.end} · {def.dataNote}
                   {stale && <span className="ml-1 text-amber-300">· settings changed, run again</span>}
                 </p>
+                {result.saved && (
+                  <p className="mt-1 text-[11px] text-sky-300/80">
+                    Saved backtest, computed offline on licensed research data
+                    {result.saved.exact
+                      ? "."
+                      : `. Closest saved settings: $${Math.round(result.saved.capital).toLocaleString()} capital, ${Math.round(result.saved.risk_target * 100)}% risk, ${result.saved.symbols.split(",").join(" + ")}.`}
+                  </p>
+                )}
               </div>
               {result.portfolio_all_live && (
                 <div className="glass-input flex rounded-lg p-0.5 text-[11px]">

@@ -39,3 +39,18 @@ export const strategyRuns = pgTable("strategy_runs", {
   note: text("note"),
   createdAt: timestamp("created_at").notNull().defaultNow(),
 });
+
+// Backtest results computed on the owner's machine from licensed research data and uploaded, so the
+// hosted site can show them without the data itself (see apps/web/scripts/saved-backtests.ts).
+// Only derived results are stored here: statistics, equity curves, yearly returns. Never prices.
+export const savedBacktests = pgTable("saved_backtests", {
+  key: text("key").primaryKey(), // strategy|structure|capital|risk|symbols
+  strategy: text("strategy").notNull(),
+  structure: text("structure"),
+  symbols: text("symbols").notNull(), // contracts, sorted, comma-separated
+  markets: text("markets").notNull(), // market keys, sorted, comma-separated
+  capital: numeric("capital", { precision: 18, scale: 2 }).notNull(),
+  riskTarget: numeric("risk_target", { precision: 6, scale: 4 }).notNull(),
+  result: jsonb("result").$type<Record<string, unknown>>().notNull(),
+  computedAt: timestamp("computed_at").notNull().defaultNow(),
+});

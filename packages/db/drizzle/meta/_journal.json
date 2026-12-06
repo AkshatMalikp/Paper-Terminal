@@ -29,6 +29,13 @@
       "when": 1796522712687,
       "tag": "0003_strategy_state",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796525108089,
+      "tag": "0004_saved_backtests",
+      "breakpoints": true
     }
   ]
 }

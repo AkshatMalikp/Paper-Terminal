@@ -10,9 +10,13 @@ What Yahoo provides for futures (checked December 2026):
 """
 from __future__ import annotations
 
+import hashlib
 import json
+import os
+import time
 import urllib.parse
 import urllib.request
+from pathlib import Path
 
 import pandas as pd
 
@@ -30,6 +34,22 @@ YAHOO_ROOTS = {
 }
 
 
+def _fetch_json(url: str, timeout: float) -> dict:
+    """GET a Yahoo URL. If CARVER_YAHOO_CACHE names a folder, responses are reused for 12 hours
+    (used by the batch that precomputes backtests, which asks for the same bars many times)."""
+    cache = os.environ.get("CARVER_YAHOO_CACHE")
+    f = Path(cache) / (hashlib.sha1(url.encode()).hexdigest() + ".json") if cache else None
+    if f is not None and f.exists() and time.time() - f.stat().st_mtime < 12 * 3600:
+        return json.loads(f.read_text())
+    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (paper-terminal strategies)"})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        body = json.load(r)
+    if f is not None:
+        f.parent.mkdir(parents=True, exist_ok=True)
+        f.write_text(json.dumps(body))
+    return body
+
+
 def contract_symbol(code: str, year: int, month: int) -> tuple[str, str]:
     """(app symbol, Yahoo symbol) for one expiry, e.g. ('CLG27', 'CLG27.NYM')."""
     root, suffix, _ = YAHOO_ROOTS[code]
@@ -41,9 +61,7 @@ def chart(symbol: str, interval: str, rng: str, timeout: float = 20) -> pd.DataF
     """Bars as a DataFrame indexed by New York time with close and volume (null closes dropped)."""
     url = (f"https://query1.finance.yahoo.com/v8/finance/chart/{urllib.parse.quote(symbol)}"
            f"?interval={interval}&range={rng}")
-    req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0 (paper-terminal strategies)"})
-    with urllib.request.urlopen(req, timeout=timeout) as r:
-        body = json.load(r)
+    body = _fetch_json(url, timeout)
     res = (body.get("chart") or {}).get("result")
     if not res:
         raise LookupError(f"Yahoo has no data for {symbol}")

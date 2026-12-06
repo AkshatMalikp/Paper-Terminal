@@ -1,0 +1,28 @@
+# Runs deployed strategies on a schedule so they trade even when nobody has the site open.
+# Free for public repositories. Needs two repository settings (Settings → Secrets and variables → Actions):
+#   secret   CRON_SECRET  the same value as the CRON_SECRET environment variable on the host
+#   variable SITE_URL     e.g. https://paper-terminal.onrender.com (no trailing slash)
+# GitHub may delay scheduled runs by several minutes and pauses schedules after 60 days without commits.
+name: Strategy runs
+
+on:
+  schedule:
+    # Every 15 minutes, 13:00–21:45 UTC (about 8am–5pm New York), Monday to Friday.
+    # The first call each weekday also runs the daily strategies (8 and 30); Strategy 27 refreshes its orders each time.
+    - cron: "*/15 13-21 * * 1-5"
+  workflow_dispatch: {}
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - name: Call the strategy runner
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          if [ -z "$SITE_URL" ] || [ -z "$CRON_SECRET" ]; then echo "Set SITE_URL and CRON_SECRET first"; exit 0; fi
+          # Free hosts sleep when idle; the first request can take about a minute while it wakes.
+          curl -fsS --retry 3 --retry-delay 20 --max-time 240 -X POST \
+            -H "Authorization: Bearer $CRON_SECRET" "$SITE_URL/api/cron/strategies"

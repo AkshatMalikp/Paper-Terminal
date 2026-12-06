@@ -10,7 +10,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from . import yahoo
+from . import online, yahoo
 from .backtest import _subsystem_returns, buffered_target, idm_from_corr, run_backtest
 from .calendar import (add_forecasts, build_synthetic, front_index, held_contracts, load_contract_tables,
                        pivot_for, prepare_calendar, structure_weights)
@@ -84,8 +84,11 @@ def backtest(params: dict) -> dict:
 def _live_frame(code, ic, cfg, i, clean, meta, today):
     structure = cfg["structure"]
     ranks, w = ic[structure], structure_weights(structure)
-    held = held_contracts(meta, clean, code, ic["cycle"])
-    hist = build_synthetic(pivot_for(clean, code), held, ranks, w, cfg["roll_offset_days"])
+    if clean is None:  # online mode: approximate calendar, history = Yahoo prices of today's legs
+        held, hist = online.rule_held(code, ic["cycle"], today), None
+    else:
+        held = held_contracts(meta, clean, code, ic["cycle"])
+        hist = build_synthetic(pivot_for(clean, code), held, ranks, w, cfg["roll_offset_days"])
     f = int(front_index(held, [today], cfg["roll_offset_days"])[0])
     idx = [f + k - 1 for k in ranks]
     near = [j - 1 for j in idx]
@@ -94,14 +97,14 @@ def _live_frame(code, ic, cfg, i, clean, meta, today):
     for j in sorted(set(idx + near)):
         r = held.iloc[j]
         app, ysym = yahoo.contract_symbol(code, int(r["expiry_year"]), int(r["expiry_month"]))
-        s = yahoo.daily_settlements(ysym, "2y", str(today.date()))
+        s = yahoo.daily_settlements(ysym, "2y" if hist is not None else "5y", str(today.date()))
         prices[j] = s
         if j in idx:
             legs.append({"symbol": app, "yahoo": ysym, "weight": w[idx.index(j)],
                          "expiry": f"{int(r['expiry_year'])}-{int(r['expiry_month']):02d}",
                          "last_trade": str(r["lasttrddate"].date())})
     yp = pd.DataFrame(prices)
-    w_end = hist["date"].iloc[-1]
+    w_end = hist["date"].iloc[-1] if hist is not None else yp.dropna(subset=idx).index[0]
     seg = yp[yp.index >= w_end].dropna(subset=idx)
     rows = []
     midx = held["month_index"].values
@@ -115,14 +118,22 @@ def _live_frame(code, ic, cfg, i, clean, meta, today):
         rows.append({"date": t, "price_change": float(np.dot(w, p1 - p0)), "is_roll_date": False, "chain_break": False,
                      "synthetic_price": float(np.dot(w, p1)), "carry_annual": carry, "legs": [held.iloc[j]["futcode"] for j in idx],
                      "dsmnem": "/".join(l["symbol"] for l in legs)})
-    live = pd.concat([hist[hist["date"] <= w_end], pd.DataFrame(rows)], ignore_index=True)
+    if hist is None:  # first day of the legs' common history starts the series
+        p0 = seg.iloc[0][idx].values
+        first = {"date": seg.index[0], "price_change": np.nan, "is_roll_date": False, "chain_break": False,
+                 "synthetic_price": float(np.dot(w, p0)), "carry_annual": np.nan, "legs": rows[0]["legs"] if rows else [],
+                 "dsmnem": rows[0]["dsmnem"] if rows else ""}
+        live = pd.DataFrame([first] + rows)
+    else:
+        live = pd.concat([hist[hist["date"] <= w_end], pd.DataFrame(rows)], ignore_index=True)
     live["chain_break"] = live["chain_break"].fillna(False).astype(bool)
     live["adjusted_price"] = live["synthetic_price"].iloc[0] + live["price_change"].fillna(0).cumsum()
     d = add_forecasts(live, cfg)
     d["price"], d["multiplier"], d["fx"] = 1.0, float(i["multiplier"]), 1.0
     for l in legs:
         l["price"] = float(prices[idx[[x["symbol"] for x in legs].index(l["symbol"])]].iloc[-1])
-    info = {"wrds_end": str(w_end.date()), "yahoo_days": len(rows),
+    info = {"wrds_end": str(w_end.date()) if hist is not None else None, "source": "wrds+yahoo" if hist is not None else "yahoo",
+            "history_from": str(live["date"].iloc[0].date()), "yahoo_days": len(rows),
             "last_settlement": str(seg.index[-1].date()) if len(seg) else None}
     return d, legs, info
 
@@ -131,7 +142,7 @@ def signal(params: dict) -> dict:
     from .platform import _clean
     cfg = _cfg(params)
     today = pd.Timestamp(params.get("today") or pd.Timestamp.now(tz=yahoo.NY).date())
-    clean, meta = load_contract_tables(read_table)
+    clean, meta = (None, None) if online.yahoo_mode() else load_contract_tables(read_table)
     frames, out = {}, []
     for i in params["instruments"]:
         code = i["data"]

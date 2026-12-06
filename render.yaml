@@ -1,0 +1,29 @@
+# Render Blueprint: one free Docker web service. Render → New → Blueprint → pick this repository.
+# Values marked sync: false are asked for when you create it (never commit them).
+services:
+  - type: web
+    name: paper-terminal
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: DATABASE_URL # Neon connection string (pooled), with ?sslmode=require
+        sync: false
+      - key: BETTER_AUTH_URL # https://<your-service>.onrender.com
+        sync: false
+      - key: BETTER_AUTH_SECRET
+        generateValue: true
+      - key: CRON_SECRET # copy this value into the GitHub secret of the same name
+        generateValue: true
+      - key: GOOGLE_CLIENT_ID
+        sync: false
+      - key: GOOGLE_CLIENT_SECRET
+        sync: false
+      - key: ALPACA_API_KEY_ID
+        sync: false
+      - key: ALPACA_API_SECRET_KEY
+        sync: false
+      - key: ALPACA_DATA_FEED
+        value: iex

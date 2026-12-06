@@ -11,7 +11,7 @@ export class StrategyEngineError extends Error {}
 
 export function runStrategyEngine<T>(command: string, payload: unknown, timeoutMs = 120_000): Promise<T> {
   return new Promise((resolve, reject) => {
-    const child = spawn(PYTHON, ["-m", "carver", "api", command], { cwd: STRATEGIES_DIR, env: process.env });
+    const child = spawn(/*turbopackIgnore: true*/ PYTHON, ["-m", "carver", "api", command], { cwd: STRATEGIES_DIR, env: process.env });
     let out = "";
     let err = "";
     const timer = setTimeout(() => {

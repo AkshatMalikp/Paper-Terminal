@@ -31,10 +31,13 @@ COPY strategies/requirements.txt /tmp/requirements.txt
 RUN python3 -m venv /opt/py && /opt/py/bin/pip install --no-cache-dir -r /tmp/requirements.txt
 
 COPY --from=build /app /app
+# No WRDS data in the image: live signals use Yahoo only, backtests are read from saved results.
 ENV NODE_ENV=production \
     PORT=3000 \
     STRATEGY_PYTHON=/opt/py/bin/python \
-    STRATEGIES_DIR=/app/strategies
+    STRATEGIES_DIR=/app/strategies \
+    CARVER_DATA_MODE=yahoo \
+    BACKTEST_SOURCE=saved
 EXPOSE 3000
 
 # Apply database migrations, then start Next.js. Render (and most hosts) set PORT.

@@ -11,7 +11,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from . import hourly, meanrev, yahoo
+from . import hourly, meanrev, online, yahoo
 from .chain import held_contract_today, roll_config, stitched_daily
 from .data import load_config, read_table
 from .metrics import no_trade_warning, portfolio_stats
@@ -144,7 +144,8 @@ def signal(params: dict) -> dict:
     from .platform import _clean
     cfg = _cfg(params)
     today = pd.Timestamp(params.get("today") or pd.Timestamp.now(tz=yahoo.NY).date())
-    dsi, clean, meta = _tables()
+    online_mode = online.yahoo_mode()
+    dsi, clean, meta = (None, None, None) if online_mode else _tables()
     insts = params["instruments"]
     n = len(insts)
     idm = meanrev.idm_for_count(n, cfg["idm_table"])
@@ -156,9 +157,15 @@ def signal(params: dict) -> dict:
         C = int(i.get("position", 0))
         item = {"symbol": i["symbol"], "current": C, "ready": False}
         try:
-            held, k, row, app, ysym = held_contract_today(meta, clean, code, today)
-            w = dsi[dsi["instrument"] == code][["date", "futcode", "price", "adjusted_price", "price_change"]]
-            series, info = stitched_daily(w, code, held, k, today)
+            if online_mode:  # Yahoo continuous front month for everything (not roll-adjusted)
+                ysym = i.get("trade_yahoo") or yahoo.YAHOO_ROOTS[code][2]
+                app = None
+                series = online.continuous_daily(code, today)
+                info = {"source": "yahoo continuous front month (not roll-adjusted)", "history_from": str(series["date"].iloc[0].date())}
+            else:
+                held, k, row, app, ysym = held_contract_today(meta, clean, code, today)
+                w = dsi[dsi["instrument"] == code][["date", "futcode", "price", "adjusted_price", "price_change"]]
+                series, info = stitched_daily(w, code, held, k, today)
             daily = meanrev.daily_inputs(series, cfg)
             inp = daily.iloc[-1]
             px, as_of = yahoo.last_price(ysym)
