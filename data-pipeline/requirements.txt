@@ -1,0 +1,4 @@
+pandas>=2.2
+numpy>=1.26
+# Optional: if installed, processed tables are written as Parquet instead of csv.gz
+# pyarrow>=15

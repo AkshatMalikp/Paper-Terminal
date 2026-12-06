@@ -1,0 +1,9 @@
+code,contrcode,name,hold_cycle,roll_offset_days,spread_depth,notes
+ES,1381,CME E-mini S&P 500,HMUZ,5,2,Cash settled.
+ZN,2682,CBOT 10Y T-Note (composite),HMUZ,5,2,Physical; roll reference is first notice date.
+CL,1986,NYMEX WTI Crude (light sweet),FGHJKMNQUVXZ,5,3,Physical; NYMEX rows carry no close (P) field so settlement only.
+GC,2020,COMEX Gold 100oz,GJMQZ,5,2,Physical; roll reference is first notice date.
+ZC,3247,CBOT Corn,HKNUZ,5,2,Physical; roll reference is first notice date.
+FGBL,834,Eurex Euro-Bund,HMUZ,5,2,Physical delivery.
+FESX,801,Eurex Euro Stoxx 50,HMUZ,5,2,Cash settled.
+BRN,1575,ICE Brent Crude,FGHJKMNQUVXZ,5,3,Cash settled.

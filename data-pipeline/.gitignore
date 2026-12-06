@@ -1,0 +1,5 @@
+# WRDS / LSEG Datastream data is licensed: never commit it.
+data/
+.venv/
+__pycache__/
+*.pyc
