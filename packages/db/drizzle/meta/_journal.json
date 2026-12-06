@@ -15,6 +15,20 @@
       "when": 1796516723391,
       "tag": "0001_futures",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796520248736,
+      "tag": "0002_strategy_deployments",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796522712687,
+      "tag": "0003_strategy_state",
+      "breakpoints": true
     }
   ]
 }

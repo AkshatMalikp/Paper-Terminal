@@ -40,7 +40,7 @@ Add exchange values to `config/contract_specs_exchange.csv` with a `source_url`.
 
 * Closing price (`P`) is missing for NYMEX, COMEX, CBOT corn and ICE Brent; settlement is used.
 * Bid / ask are empty for the starter instruments, so bid-ask costs need an assumption or another source.
-* FX rates for non-USD instruments (Bund, Euro Stoxx) are not in `tr_ds_fut`. Datastream FX is in
-  `tr_ds_equities.ds2fxrate` and can be added as a next step.
+* FX rates are not in `tr_ds_fut`; EUR/USD comes from Datastream `tr_ds_equities.ds2fxrate`
+  (`config/fx_series.csv`). Add a row there before adding instruments in other currencies.
 * Datastream's own continuous series are unadjusted splices or a ratio index; back-adjusted
   series are built by this pipeline from individual contracts.

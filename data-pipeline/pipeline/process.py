@@ -19,7 +19,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from .config import (CONFIG_DIR, CONTRACT_EXT_ITEMS, MONTH_CODES, PROCESSED_DIR, RAW_DIR, ROLL_METHOD_ADJUSTMENT,
+from .config import (CONFIG_DIR, CONTRACT_EXT_ITEMS, load_fx_series, MONTH_CODES, PROCESSED_DIR, RAW_DIR, ROLL_METHOD_ADJUSTMENT,
                      SERIES_EXT_ITEMS, SPEC_ITEMS, Instrument)
 from .storage import write_table
 
@@ -244,6 +244,21 @@ def build_vendor_series(d: Path, products: pd.DataFrame, instruments: list[Instr
     return info, vals.sort_values(["calcseriescode", "date"]).reset_index(drop=True)
 
 
+def build_fx(d: Path) -> pd.DataFrame:
+    """USD per one unit of each configured currency, one row per currency and date.
+    Missing mid rates stay missing (no fill); consumers decide how to treat them."""
+    cfg = load_fx_series()
+    if not len(cfg) or not (d / "fx_rates.csv").exists():
+        return pd.DataFrame(columns=["currency", "date", "usd_per_unit", "exrateintcode", "exratecode"])
+    fx = _read(d, "fx_rates")
+    fx["date"] = _to_date(fx["exratedate"])
+    fx = fx.merge(cfg[["currency", "exrateintcode"]], on="exrateintcode", how="inner")
+    fx = fx.dropna(subset=["midrate"]).drop_duplicates(["currency", "date"])
+    fx = fx.rename(columns={"midrate": "usd_per_unit"})
+    return fx[["currency", "date", "usd_per_unit", "exrateintcode", "exratecode"]] \
+        .sort_values(["currency", "date"]).reset_index(drop=True)
+
+
 # --------------------------------------------------------------------------- driver
 
 def run_process(instruments: list[Instrument], extract_id: str | None = None, log_fn=print) -> dict:
@@ -275,6 +290,12 @@ def run_process(instruments: list[Instrument], extract_id: str | None = None, lo
     sinfo, svals = build_vendor_series(d, products, instruments)
     write_table(sinfo, out / "vendor_continuous_info")
     write_table(svals, out / "vendor_continuous_prices")
+
+    log_fn("  fx rates")
+    fx = build_fx(d)
+    write_table(fx, out / "fx_rates")
+    ccys = set(meta["isocurrcode"].dropna()) - {"USD"}
+    log["fx_missing_currencies"] = sorted(ccys - set(fx["currency"]))
 
     log_fn("  roll calendar & back-adjusted prices")
     rolls, adjusted, roll_log = build_roll_outputs(instruments, prices, meta)

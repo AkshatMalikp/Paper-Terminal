@@ -19,7 +19,7 @@ export default function FuturesPage() {
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
             <h1 className="text-2xl font-semibold text-white">Futures</h1>
-            <p className="text-sm text-white/50">Paper-trade index, energy, metals, rates and FX futures with real leverage and daily settlement.</p>
+            <p className="text-sm text-white/50">Paper-trade index, energy, metals, agriculture, rates and FX futures with real leverage and daily settlement.</p>
           </div>
         </div>
         <Suspense fallback={null}>

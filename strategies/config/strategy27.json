@@ -1,0 +1,22 @@
+{
+  "name": "strategy27_safer_fast_mean_reversion",
+  "description": "Carver AFTS Strategy 27: hourly mean reversion to a 5-day daily equilibrium, zeroed when it opposes the EWMAC16 trend, scaled down when volatility is high, executed with limit orders",
+  "instruments": ["ES", "GC", "ZN", "CL", "ZC", "BRN"],
+  "capital_usd": 100000,
+  "risk_target": 0.20,
+  "equilibrium_span": 5,
+  "forecast_scalar": 20,
+  "forecast_cap": 20,
+  "ewmac_fast_span": 16,
+  "ewmac_slow_span": 64,
+  "ewmac_scalar": 4.1,
+  "vol_span": 32,
+  "vol_long_run_weight": 0.3,
+  "vol_long_run_days": 2560,
+  "vol_multiplier_smooth_span": 10,
+  "warmup_days": 256,
+  "idm_table": [[1, 1.0], [2, 1.2], [3, 1.48], [4, 1.56], [5, 1.7], [6, 1.9], [7, 2.1], [8, 2.2], [15, 2.3], [25, 2.4], [30, 2.5]],
+  "market_slippage_ticks": 1.0,
+  "roll_cost_multiplier": 2.0,
+  "session_start_hour_ny": 18
+}

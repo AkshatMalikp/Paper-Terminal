@@ -1,0 +1,2 @@
+currency,exrateintcode,convention,notes
+EUR,2561,usd_per_unit,"Datastream Y77076 (labelled USD TO EUR) holds USD per 1 EUR: 1.0839 on 2024-03-01. Y10011/2501 is the inverse despite its label."

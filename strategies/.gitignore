@@ -1,0 +1,5 @@
+# Backtest outputs are built from licensed WRDS data: never commit them.
+output/
+__pycache__/
+*.pyc
+.venv/

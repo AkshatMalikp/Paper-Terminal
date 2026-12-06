@@ -19,6 +19,7 @@ count and SHA-256 per file and the latest contract date on WRDS at extract time.
 | `products.csv` | `dsfutcontr` + `dsfutclass` | product name, exchange source code, class code |
 | `trading_cycle.csv` | `dsfuttrdcycle` | listed trading months per class |
 | `series_info.csv`, `series_values.csv`, `series_ext.csv` | `wrds_cseries_info`, `dsfutcalcserval`, `dsfutcalcserextval` | Datastream continuous series |
+| `fx_rates.csv` | `tr_ds_equities.ds2fxrate` + `ds2fxcode` | FX series listed in `config/fx_series.csv` |
 | `code_*.csv` | `dsfutcode`, `dsfutdesc`, `dsfutitem` | code tables |
 
 The WRDS convenience views `wrds_fut_contract` and `wrds_fut_series` are deliberately **not** used:
@@ -162,3 +163,16 @@ Datastream continuous series for the selected instruments. `adjustment_type` is 
 4 = `ratio_chained_index`, 5 = `average_of_contracts`, 6-9 = `reuters_continuation_unverified`.
 `tradable` is always false. Price fields as in `contract_prices`, plus `underlying_contract_month`
 (item 25 CMONTH) and `avg_life_days` (item 26 LIFE).
+
+## `fx_rates`
+
+| field | description |
+|---|---|
+| currency | ISO currency (e.g. `EUR`) |
+| date | rate date |
+| usd_per_unit | USD for one unit of `currency` (Datastream mid rate) |
+| exrateintcode, exratecode | Datastream FX series ids |
+
+Datastream FX descriptions are not reliable about direction (`Y77076`, labelled "USD TO EUR", is
+USD per EUR), so `config/fx_series.csv` states the verified convention per series. Rows without a
+mid rate are dropped; nothing is filled.

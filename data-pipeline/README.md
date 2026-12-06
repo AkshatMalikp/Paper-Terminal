@@ -71,6 +71,7 @@ docs/                       data dictionary, WRDS findings, missing data require
 | `adjusted_prices` | back-adjusted (Panama) series + held contract + carry contract | Strategy 8, 27 |
 | `daily_strategy_inputs` | adjusted prices + price changes, EWMA vol, multiplier, warm-up flags | Strategy 8, 27 |
 | `calendar_spreads` | synchronized near/far settlements and spread for adjacent expiries | Strategy 30 |
+| `fx_rates` | USD per unit of each non-USD quote currency (Datastream FX) | sizing, P&L |
 | `vendor_continuous_*` | Datastream's own continuous series, for reference only (not tradable) | checks |
 
 Key rules: settlement is the P&L price (close is a separate column and is never substituted);

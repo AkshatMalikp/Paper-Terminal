@@ -191,11 +191,38 @@ def run_validate(instruments: list[Instrument]) -> tuple[str, int]:
         no_pv = int(held_m["point_value"].isna().sum())
         fixed = held_m[held_m["point_value_source"].str.startswith("instrument_mode")]
         pv = sorted(held_m["point_value"].dropna().round(6).unique().tolist())
+        tick_mode = held_m["tick_size"].round(10).mode()
+        odd_tick = held_m[~np.isclose(held_m["tick_size"], tick_mode.iat[0])] if len(tick_mode) else held_m.iloc[:0]
+        R.check(c, "tick size consistency", "PASS" if odd_tick.empty else "WARN",
+                f"usual tick size {tick_mode.iat[0] if len(tick_mode) else 'n/a'}; {len(odd_tick)} held contracts differ"
+                + (f" ({odd_tick['dsmnem'].iloc[0]} to {odd_tick['dsmnem'].iloc[-1]}, tick {sorted(odd_tick['tick_size'].unique().tolist())})"
+                   if len(odd_tick) else ""))
         R.check(c, "contract specs", "PASS" if no_pv == 0 and len(pv) == 1 and fixed.empty else "WARN",
                 f"{no_pv} held contracts missing tick size/value; point value used (currency per point): {pv}; "
                 f"{len(fixed)} contracts with inconsistent Datastream specs replaced by the instrument's usual value "
                 f"({', '.join(fixed['dsmnem'].astype(str)) or 'none'}); "
                 f"lot sizes: {sorted(held_m['lot_size'].dropna().unique().tolist())}")
+
+    # FX coverage for non-USD instruments
+    try:
+        fx = _load("fx_rates")
+    except FileNotFoundError:
+        fx = pd.DataFrame(columns=["currency", "date", "usd_per_unit"])
+    for inst in instruments:
+        m = meta[meta["instrument"] == inst.code]
+        ccy = m["isocurrcode"].mode().iat[0] if len(m) else None
+        if not ccy or ccy == "USD":
+            continue
+        a = adj[adj["instrument"] == inst.code]
+        f = fx[fx["currency"] == ccy]
+        if f.empty:
+            R.check(inst.code, f"FX {ccy}->USD", "FAIL", "no FX series configured (config/fx_series.csv)")
+            continue
+        miss = ~a["date"].isin(set(f["date"]))
+        rng = f"{f['usd_per_unit'].min():.4f}-{f['usd_per_unit'].max():.4f}"
+        R.check(inst.code, f"FX {ccy}->USD", "PASS" if miss.mean() < 0.01 else "WARN",
+                f"{int(miss.sum())} of {len(a):,} trading days without a same-day FX rate "
+                f"(first {f['date'].min().date()}); USD per {ccy} range {rng}")
 
     # Strategy readiness
     for inst in instruments:

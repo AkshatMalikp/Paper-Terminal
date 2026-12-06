@@ -2,6 +2,7 @@
 export const NAV = [
   { href: "/", label: "Markets", icon: "markets", auth: false },
   { href: "/futures", label: "Futures", icon: "futures", auth: false },
+  { href: "/strategies", label: "Strategies", icon: "strategies", auth: false },
   { href: "/dashboard", label: "Dashboard", icon: "dashboard", auth: true },
   { href: "/portfolio", label: "Portfolio", icon: "portfolio", auth: true },
 ] as const;
@@ -39,6 +40,12 @@ export function Icon({ name, className = "h-4 w-4" }: { name: string; className?
         <svg viewBox="0 0 24 24" className={className} {...common} aria-hidden>
           <path d="M4 19V9M10 19V5M16 19v-7M22 19H2" />
           <path d="M14 7l3-3 3 3M17 4v6" />
+        </svg>
+      );
+    case "strategies":
+      return (
+        <svg viewBox="0 0 24 24" className={className} {...common} aria-hidden>
+          <path d="M3 12h4l3-7 4 14 3-7h4" />
         </svg>
       );
     default:

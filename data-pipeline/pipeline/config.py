@@ -79,3 +79,19 @@ def load_instruments(codes: list[str] | None = None) -> list[Instrument]:
         if missing:
             raise ValueError(f"Unknown instrument codes: {sorted(missing)}")
     return out
+
+
+def load_fx_series() -> pd.DataFrame:
+    """FX series used to convert non-USD contracts to USD (config/fx_series.csv).
+
+    Datastream FX labels are not reliable about direction, so each row states the verified
+    convention; only `usd_per_unit` (USD for one unit of the currency) is supported.
+    """
+    path = CONFIG_DIR / "fx_series.csv"
+    if not path.exists():
+        return pd.DataFrame(columns=["currency", "exrateintcode", "convention"])
+    fx = pd.read_csv(path)
+    bad = fx[fx["convention"] != "usd_per_unit"]
+    if len(bad):
+        raise ValueError(f"Unsupported FX convention in fx_series.csv: {bad.to_dict('records')}")
+    return fx

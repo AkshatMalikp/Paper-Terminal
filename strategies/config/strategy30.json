@@ -1,0 +1,30 @@
+{
+  "name": "strategy30_calendar",
+  "description": "Carver AFTS Strategy 30: calendar spreads and triplets built from individual expiries, traded with the Strategy 9 (multiple EWMAC trend) and Strategy 10 (carry) rules, as Strategy 28's trading plan prescribes",
+  "instruments": {
+    "CL": {"cycle": "FGHJKMNQUVXZ", "spread": [2, 8], "triplet": [2, 8, 14], "source": "book: WTI Crude, 2nd and 8th monthly (14th for triplets), table 163"},
+    "BRN": {"cycle": "FGHJKMNQUVXZ", "spread": [2, 8], "triplet": [2, 8, 14], "source": "assumption: same expiries as WTI"},
+    "ZC": {"cycle": "HKNUZ", "spread": [2, 4], "triplet": [2, 4, 6], "source": "assumption: corn is listed five times a year, so 2nd and 4th listed months are about six months apart"}
+  },
+  "default_instruments": ["CL", "BRN", "ZC"],
+  "structure": "spread",
+  "capital_usd": 1000000,
+  "risk_target": 0.10,
+  "roll_offset_days": 5,
+  "trend_variations": [[8, 32, 5.95], [16, 64, 4.10], [32, 128, 2.79], [64, 256, 1.91]],
+  "carry_spans": [5, 20, 60, 120],
+  "carry_scalar": 30,
+  "trend_weight": 0.6,
+  "carry_weight": 0.4,
+  "fdm": 1.32,
+  "forecast_cap": 20,
+  "vol_span": 32,
+  "vol_long_run_weight": 0.3,
+  "vol_long_run_days": 2560,
+  "warmup_days": 256,
+  "buffer_fraction": 0.10,
+  "execution_lag_days": 1,
+  "idm": "estimate",
+  "idm_cap": 2.5,
+  "roll_cost_multiplier": 2.0
+}

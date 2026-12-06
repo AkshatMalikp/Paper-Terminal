@@ -10,7 +10,7 @@ import hashlib
 import json
 from datetime import datetime, timezone
 
-from .config import CONTRACT_EXT_ITEMS, RAW_DIR, SERIES_EXT_ITEMS, Instrument
+from .config import CONTRACT_EXT_ITEMS, RAW_DIR, SERIES_EXT_ITEMS, Instrument, load_fx_series
 from .wrds_sql import copy_query_to_csv, scalar
 
 S = "tr_ds_fut"
@@ -52,6 +52,15 @@ def build_queries(instruments: list[Instrument]) -> dict[str, str]:
             f"where clscode in ({clscodes}))"
         ),
     }
+    # FX (Datastream, schema tr_ds_equities) for converting non-USD contract P&L to USD.
+    fx = load_fx_series()
+    if len(fx):
+        q["fx_rates"] = (
+            f"select r.exrateintcode, r.exratedate, r.midrate, r.bidrate, r.offerrate, c.exratecode, "
+            f"c.fromcurrcode, c.tocurrcode, c.exratedesc from tr_ds_equities.ds2fxrate r "
+            f"join tr_ds_equities.ds2fxcode c using (exrateintcode) "
+            f"where r.exrateintcode in ({_ids(fx['exrateintcode'])})"
+        )
     # Daily prices per instrument (kept as separate files: these are the large tables).
     for inst in instruments:
         fc = f"select futcode from {S}.dsfutcontrinfo where contrcode = {inst.contrcode}"

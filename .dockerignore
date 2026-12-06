@@ -1,0 +1,19 @@
+# Never ship secrets or licensed data in the image.
+.env
+.env.*
+!.env.example
+data-pipeline/data/
+strategies/output/
+**/__pycache__/
+**/*.pyc
+**/.venv/
+
+# Rebuilt inside the image
+**/node_modules/
+**/.next/
+**/*.tsbuildinfo
+
+.git/
+.github/
+.DS_Store
+*.log

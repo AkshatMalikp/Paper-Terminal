@@ -4,7 +4,7 @@ import type { Bar } from "@paper/core";
 import { getBars } from "../market";
 import { getLastPrices } from "../prices";
 import type { ChartRange } from "../timeframes";
-import { CONTRACTS, getContract, roundToTick, type FuturesContract } from "./contracts";
+import { CONTRACTS, getContract, getExpiryContract, isExpirySymbol, roundToTick, type FuturesContract } from "./contracts";
 
 export type FuturesSource = "yahoo" | "proxy";
 
@@ -89,8 +89,33 @@ async function yahooQuote(c: FuturesContract): Promise<FuturesQuote | null> {
   };
 }
 
-/** Quotes for every listed contract (or a subset), cached for 30 seconds. */
-export async function getFuturesQuotes(symbols?: string[]): Promise<Record<string, FuturesQuote>> {
+// Single expiries (e.g. CLG27, traded by calendar spreads): Yahoo only, never an ETF proxy,
+// because a proxy can't tell one expiry from another.
+const expiryQuoteCache = new Map<string, { at: number; quote: FuturesQuote | null }>();
+
+async function getExpiryQuotes(symbols: string[]): Promise<Record<string, FuturesQuote>> {
+  const now = Date.now();
+  const out: Record<string, FuturesQuote> = {};
+  await Promise.all(
+    [...new Set(symbols.map((s) => s.toUpperCase()))].map(async (s) => {
+      const c = getExpiryContract(s);
+      if (!c) return;
+      const hit = expiryQuoteCache.get(s);
+      const quote = hit && now - hit.at < QUOTE_TTL ? hit.quote : await yahooQuote(c);
+      if (!hit || hit.quote !== quote) expiryQuoteCache.set(s, { at: now, quote });
+      if (quote) out[s] = quote;
+    }),
+  );
+  return out;
+}
+
+/**
+ * Quotes for every listed contract (or a subset), cached for 30 seconds. Single-expiry symbols
+ * named in `symbols` or `extra` are fetched as well (e.g. legs of a calendar spread you hold).
+ */
+export async function getFuturesQuotes(symbols?: string[], extra: string[] = []): Promise<Record<string, FuturesQuote>> {
+  const expiries = [...(symbols ?? []), ...extra].filter(isExpirySymbol);
+  const expiryQuotes = expiries.length ? await getExpiryQuotes(expiries) : {};
   const now = Date.now();
   if (!quoteCache || now - quoteCache.at > QUOTE_TTL) {
     const results = await Promise.all(CONTRACTS.map((c) => yahooQuote(c)));
@@ -125,9 +150,9 @@ export async function getFuturesQuotes(symbols?: string[]): Promise<Record<strin
     }
     // Only cache a result that has something in it.
     if (Object.keys(quotes).length) quoteCache = { at: now, quotes };
-    else return {};
+    else return expiryQuotes;
   }
-  const all = quoteCache.quotes;
+  const all = { ...quoteCache.quotes, ...expiryQuotes };
   if (!symbols) return all;
   return Object.fromEntries(symbols.map((s) => s.toUpperCase()).filter((s) => all[s]).map((s) => [s, all[s]!]));
 }
@@ -153,6 +178,7 @@ export async function getFuturesBars(symbol: string, range: ChartRange): Promise
   const chart = await yahooChart(c.yahoo, interval, r);
   const bars = chart ? toBars(c.symbol, chart) : [];
   if (bars.length > 1) return { source: "yahoo", bars };
+  if (c.expiry) return null; // no proxy for a single expiry
 
   const etf = await getBars(c.proxy.etf, range);
   if (!etf) return null;
@@ -161,4 +187,26 @@ export async function getFuturesBars(symbol: string, range: ChartRange): Promise
     source: "proxy",
     bars: etf.bars.map((b) => ({ ...b, symbol: c.symbol, open: b.open * k, high: b.high * k, low: b.low * k, close: b.close * k })),
   };
+}
+
+// ---------- daily history for systematic strategies ----------
+
+/**
+ * Completed daily closes of the continuous front month, oldest first, as [YYYY-MM-DD, close].
+ * Today's still-forming bar (New York date) is dropped, so signals only use settled days.
+ * Note: Yahoo's continuous series is not back-adjusted, so it jumps at each contract roll.
+ */
+export async function getDailyCloses(yahooSymbol: string, range = "10y", today?: string): Promise<[string, number][]> {
+  const chart = await yahooChart(yahooSymbol, "1d", range);
+  if (!chart?.timestamp) return [];
+  const closes = chart.indicators.quote[0]?.close ?? [];
+  const nyDate = new Intl.DateTimeFormat("en-CA", { timeZone: "America/New_York", year: "numeric", month: "2-digit", day: "2-digit" });
+  const out: [string, number][] = [];
+  chart.timestamp.forEach((t, i) => {
+    const c = closes[i];
+    if (c == null || !Number.isFinite(c)) return;
+    out.push([nyDate.format(new Date(t * 1000)), c]);
+  });
+  if (today && out.length && out[out.length - 1]![0] >= today) out.pop();
+  return out;
 }

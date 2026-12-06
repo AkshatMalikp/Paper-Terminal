@@ -1,0 +1,9 @@
+instrument,commission_per_contract,half_spread_ticks,notes
+ES,2.50,0.5,"Assumption: 1-tick spread, 2.50 USD commission per contract"
+ZN,2.50,0.5,"Assumption: 1-tick spread, 2.50 USD commission"
+CL,2.50,0.5,"Assumption: 1-tick spread, 2.50 USD commission"
+GC,2.50,0.5,"Assumption: 1-tick spread, 2.50 USD commission"
+ZC,2.50,0.5,"Assumption: 1-tick spread, 2.50 USD commission"
+FGBL,2.00,0.5,"Assumption: 1-tick spread, 2.00 EUR commission"
+FESX,2.00,0.5,"Assumption: 1-tick spread, 2.00 EUR commission"
+BRN,2.50,0.5,"Assumption: 1-tick spread, 2.50 USD commission"

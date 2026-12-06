@@ -9,7 +9,7 @@ import { schema } from "@paper/db";
 import { and, desc, eq } from "drizzle-orm";
 import { db } from "../db";
 import { getOrCreateAccount } from "../trading";
-import { getContract, roundToTick, type FuturesContract } from "./contracts";
+import { getContract, isExpirySymbol, roundToTick, type FuturesContract } from "./contracts";
 import { getFuturesQuotes, type FuturesQuote } from "./data";
 
 const { paperAccounts, futuresPositions, futuresOrders, futuresSettlements } = schema;
@@ -26,6 +26,12 @@ export interface FuturesOrderInput {
   limitPrice?: number;
 }
 
+/** Options only the strategy engine sets (never taken from a user's order ticket). */
+export interface StrategyOrderOptions {
+  note?: string; // tags the order, e.g. "strategy:<deployment id>"
+  slippageTicks?: 0 | 1; // market orders: 1 tick by default; 0 for the second and later legs of a spread
+}
+
 export type FuturesOrderResult = { ok: true; status: "filled" | "open"; message: string } | { ok: false; message: string };
 
 const n = (v: string | number | null | undefined) => (v == null ? 0 : Number(v));
@@ -40,8 +46,8 @@ export function tradingDate(now = new Date()) {
 }
 
 /** Market orders cross one tick of slippage; limit orders fill at the limit or better once reached. */
-function fillPrice(c: FuturesContract, side: Side, type: OrderType, last: number, limit: number | null) {
-  if (type === "market") return roundToTick(c, side === "buy" ? last + c.tick : last - c.tick);
+function fillPrice(c: FuturesContract, side: Side, type: OrderType, last: number, limit: number | null, slippageTicks = 1) {
+  if (type === "market") return roundToTick(c, side === "buy" ? last + slippageTicks * c.tick : last - slippageTicks * c.tick);
   if (limit === null) return null;
   if (side === "buy" && last <= limit) return roundToTick(c, Math.min(last, limit));
   if (side === "sell" && last >= limit) return roundToTick(c, Math.max(last, limit));
@@ -168,7 +174,22 @@ async function applyFill(
 
 const marksFrom = (quotes: Record<string, FuturesQuote>) => Object.fromEntries(Object.entries(quotes).map(([s, q]) => [s, q.price]));
 
-export async function placeFuturesOrder(userId: string, input: FuturesOrderInput): Promise<FuturesOrderResult> {
+/** Single-expiry contracts (calendar-spread legs) held or working in the book: they need their own quotes. */
+async function bookExpirySymbols(accountId: string) {
+  const pos = await db.select({ symbol: futuresPositions.symbol, qty: futuresPositions.qty }).from(futuresPositions).where(eq(futuresPositions.accountId, accountId));
+  const open = await db
+    .select({ symbol: futuresOrders.symbol })
+    .from(futuresOrders)
+    .where(and(eq(futuresOrders.accountId, accountId), eq(futuresOrders.status, "open")));
+  return [...new Set([...pos.filter((p) => p.qty !== 0), ...open].map((r) => r.symbol).filter(isExpirySymbol))];
+}
+
+/** Quotes for every continuous contract plus the expiries this account holds (and `also`). */
+export async function getBookQuotes(accountId: string, also: string[] = []) {
+  return getFuturesQuotes(undefined, [...(await bookExpirySymbols(accountId)), ...also]);
+}
+
+export async function placeFuturesOrder(userId: string, input: FuturesOrderInput, opts: StrategyOrderOptions = {}): Promise<FuturesOrderResult> {
   const c = getContract(input.symbol);
   if (!c) return { ok: false, message: "Unknown contract." };
   const qty = Number(input.qty);
@@ -176,17 +197,17 @@ export async function placeFuturesOrder(userId: string, input: FuturesOrderInput
   const limit = input.type === "limit" ? roundToTick(c, Number(input.limitPrice)) : null;
   if (input.type === "limit" && (!limit || limit <= 0)) return { ok: false, message: "Enter a limit price above zero." };
 
-  const quotes = await getFuturesQuotes();
+  const account = await getOrCreateAccount(userId);
+  const quotes = await getBookQuotes(account.id, [c.symbol]);
   const q = quotes[c.symbol];
   if (!q) return { ok: false, message: `No price for ${c.symbol} right now. Try again in a minute.` };
-  const account = await getOrCreateAccount(userId);
   await syncFuturesAccount(account.id, quotes);
-  const price = fillPrice(c, input.side, input.type, q.price, limit);
+  const price = fillPrice(c, input.side, input.type, q.price, limit, opts.slippageTicks ?? 1);
 
   return db.transaction(async (tx) => {
     const [order] = await tx
       .insert(futuresOrders)
-      .values({ accountId: account.id, symbol: c.symbol, side: input.side, type: input.type, qty, limitPrice: limit === null ? null : p6(limit) })
+      .values({ accountId: account.id, symbol: c.symbol, side: input.side, type: input.type, qty, limitPrice: limit === null ? null : p6(limit), note: opts.note ?? null })
       .returning();
     const verb = input.side === "buy" ? "Bought" : "Sold";
     if (price === null) {
@@ -194,7 +215,7 @@ export async function placeFuturesOrder(userId: string, input: FuturesOrderInput
     }
     const err = await applyFill(tx, account.id, order!.id, c, input.side, qty, price, marksFrom(quotes));
     if (err) {
-      await tx.update(futuresOrders).set({ status: "rejected", note: err }).where(eq(futuresOrders.id, order!.id));
+      await tx.update(futuresOrders).set({ status: "rejected", note: opts.note ? `${opts.note} · ${err}` : err }).where(eq(futuresOrders.id, order!.id));
       return { ok: false as const, message: err };
     }
     return { ok: true as const, status: "filled" as const, message: `${verb} ${qty} ${c.symbol} at ${price.toFixed(c.decimals)}.` };
@@ -232,7 +253,7 @@ export async function syncFuturesAccount(accountId: string, quotes: Record<strin
       const [locked] = await tx.select().from(futuresOrders).where(eq(futuresOrders.id, o.id)).for("update");
       if (locked?.status !== "open") return;
       const err = await applyFill(tx, accountId, o.id, c, o.side, o.qty, price, marks);
-      if (err) await tx.update(futuresOrders).set({ status: "rejected", note: err }).where(eq(futuresOrders.id, o.id));
+      if (err) await tx.update(futuresOrders).set({ status: "rejected", note: o.note ? `${o.note} · ${err}` : err }).where(eq(futuresOrders.id, o.id));
     });
   }
 
@@ -308,7 +329,7 @@ export interface FuturesHolding {
 /** Everything the futures pages and the portfolio need, after a sync. */
 export async function getFuturesAccount(userId: string) {
   const account = await getOrCreateAccount(userId);
-  const quotes = await getFuturesQuotes();
+  const quotes = await getBookQuotes(account.id);
   const alert = await syncFuturesAccount(account.id, quotes);
 
   const [fresh] = await db.select().from(paperAccounts).where(eq(paperAccounts.id, account.id));
