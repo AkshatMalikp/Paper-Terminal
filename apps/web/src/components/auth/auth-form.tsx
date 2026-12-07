@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { type FormEvent, useState } from "react";
 import { signIn, signUp } from "@/lib/auth-client";
+import { startNavigationProgress } from "@/lib/navigation-progress";
 
 type Mode = "sign-in" | "sign-up";
 
@@ -57,6 +58,7 @@ export function AuthForm({ mode, googleEnabled }: { mode: Mode; googleEnabled: b
       setPending(false);
       return;
     }
+    startNavigationProgress(next);
     router.replace(next);
     router.refresh();
   }

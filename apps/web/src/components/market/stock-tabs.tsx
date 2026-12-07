@@ -82,7 +82,7 @@ function RangeBar({ label, low, high, value }: { label: string; low: number; hig
       </div>
       <div className="relative h-2 rounded-full bg-gradient-to-r from-rose-400/40 via-white/15 to-emerald-400/40">
         <span
-          className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-[#0b1020] shadow-[0_0_10px_rgb(255_255_255/0.4)]"
+          className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-background shadow-[0_0_10px_rgb(255_255_255/0.4)]"
           style={{ left: `${pos}%` }}
         />
       </div>
@@ -264,7 +264,7 @@ function Trades({ d }: { d: StockDetails }) {
     <div>
       <div className="max-h-[420px] overflow-y-auto rounded-2xl border border-white/8">
         <table className="w-full font-mono text-sm">
-          <thead className="sticky top-0 bg-[#0b1020]/90 text-left text-[11px] uppercase tracking-wider text-white/40 backdrop-blur">
+          <thead className="sticky top-0 bg-background/90 text-left text-[11px] uppercase tracking-wider text-white/40 backdrop-blur">
             <tr>
               <th className="px-4 py-2 font-medium">Time (ET)</th>
               <th className="px-4 py-2 text-right font-medium">Price</th>
@@ -319,7 +319,7 @@ function Dividends({ d }: { d: StockDetails }) {
       {d.dividends.length > 0 && (
         <div className="max-h-[360px] overflow-y-auto rounded-2xl border border-white/8">
           <table className="w-full text-sm">
-            <thead className="sticky top-0 bg-[#0b1020]/90 text-left text-[11px] uppercase tracking-wider text-white/40 backdrop-blur">
+            <thead className="sticky top-0 bg-background/90 text-left text-[11px] uppercase tracking-wider text-white/40 backdrop-blur">
               <tr>
                 <th className="px-4 py-2 font-medium">Ex-date</th>
                 <th className="px-4 py-2 font-medium">Paid</th>

@@ -133,7 +133,7 @@ function Stats({ rows, caption }: { rows: [string, string][]; caption: string })
     <div>
       <div className="grid grid-cols-2 gap-px overflow-hidden rounded-xl bg-white/5 sm:grid-cols-3 lg:grid-cols-6">
         {rows.map(([k, v]) => (
-          <div key={k} className="bg-[#0b1020]/60 px-3 py-2">
+          <div key={k} className="bg-background/60 px-3 py-2">
             <div className="text-[10px] uppercase tracking-wider text-white/40">{k}</div>
             <div className="font-mono text-base text-white">{v}</div>
           </div>

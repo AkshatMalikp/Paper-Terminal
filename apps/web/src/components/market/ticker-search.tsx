@@ -2,6 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
+import { startNavigationProgress } from "@/lib/navigation-progress";
 
 type Result = { symbol: string; name: string };
 
@@ -47,7 +48,9 @@ export function TickerSearch({ autoFocus = false, size = "lg" }: { autoFocus?: b
 
   function go(symbol: string) {
     setOpen(false);
-    router.push(`/ticker/${encodeURIComponent(symbol.toUpperCase())}`);
+    const destination = `/ticker/${encodeURIComponent(symbol.toUpperCase())}`;
+    startNavigationProgress(destination);
+    router.push(destination);
   }
 
   function onKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
@@ -95,7 +98,7 @@ export function TickerSearch({ autoFocus = false, size = "lg" }: { autoFocus?: b
         <ul
           id={listId}
           role="listbox"
-          className="glass absolute inset-x-0 z-20 mt-2 overflow-hidden rounded-2xl bg-[#0b1020]/85 p-1.5"
+          className="glass absolute inset-x-0 z-20 mt-2 overflow-hidden rounded-2xl bg-background/85 p-1.5"
         >
           {results.length === 0 ? (
             <li className="px-4 py-3 text-sm text-white/45">No matching tickers</li>

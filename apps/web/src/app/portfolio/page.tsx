@@ -215,7 +215,7 @@ function History({ orders }: { orders: Order[] }) {
       ) : (
         <div className="max-h-[480px] overflow-y-auto">
           <table className="w-full text-sm">
-            <thead className="sticky top-0 bg-[#0b1020]/90 text-left text-[11px] uppercase tracking-wider text-white/40 backdrop-blur">
+            <thead className="sticky top-0 bg-background/90 text-left text-[11px] uppercase tracking-wider text-white/40 backdrop-blur">
               <tr>
                 <th className="px-6 py-3 font-medium">Time (ET)</th>
                 <th className="px-3 py-3 font-medium">Order</th>

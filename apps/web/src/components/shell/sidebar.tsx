@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 import { signOut, useSession } from "@/lib/auth-client";
+import { startNavigationProgress } from "@/lib/navigation-progress";
 import { Icon, NAV, QUICK } from "./nav-items";
 
 function initials(name: string) {
@@ -23,6 +24,7 @@ export function Sidebar({ status }: { status: React.ReactNode }) {
   async function onSignOut() {
     setSigningOut(true);
     await signOut();
+    startNavigationProgress("/");
     router.replace("/");
     router.refresh();
     setSigningOut(false);
@@ -73,11 +75,14 @@ export function Sidebar({ status }: { status: React.ReactNode }) {
             <div className="h-14 animate-pulse rounded-xl bg-white/5" />
           ) : session ? (
             <div className="flex items-center gap-3 rounded-xl bg-white/[0.04] p-2.5">
-              <span className="glass flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-xs font-semibold text-white/90">
-                {initials(session.user.name)}
-              </span>
+              <Link href="/profile" aria-label="Open your profile" className="glass flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full text-xs font-semibold text-white/90">
+                {session.user.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={session.user.image} alt="" className="h-full w-full object-cover" />
+                ) : initials(session.user.name)}
+              </Link>
               <div className="min-w-0 flex-1">
-                <div className="truncate text-sm text-white">{session.user.name}</div>
+                <Link href="/profile" className="block truncate text-sm text-white hover:text-accent">{session.user.name}</Link>
                 <button onClick={onSignOut} disabled={signingOut} className="text-xs text-white/45 hover:text-white">
                   {signingOut ? "Signing out…" : "Sign out"}
                 </button>
@@ -121,9 +126,17 @@ export function Sidebar({ status }: { status: React.ReactNode }) {
         </nav>
         {!isPending &&
           (session ? (
-            <button onClick={onSignOut} className="shrink-0 text-xs text-white/50">
-              Sign out
-            </button>
+            <div className="flex shrink-0 items-center gap-2">
+              <Link href="/profile" aria-label="Open your profile" className="glass flex h-8 w-8 items-center justify-center overflow-hidden rounded-full text-[10px] font-semibold text-white/90">
+                {session.user.image ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={session.user.image} alt="" className="h-full w-full object-cover" />
+                ) : initials(session.user.name)}
+              </Link>
+              <button onClick={onSignOut} className="text-xs text-white/50">
+                Sign out
+              </button>
+            </div>
           ) : (
             <Link href="/sign-in" className="shrink-0 rounded-lg bg-amber-400 px-3 py-1.5 text-xs font-semibold text-black">
               Sign in

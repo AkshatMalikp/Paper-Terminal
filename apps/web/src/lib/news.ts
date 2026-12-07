@@ -19,6 +19,17 @@ const RSS_FEEDS = [
 
 const TTL_MS = 10 * 60 * 1000;
 let cache: { at: number; value: { source: NewsSource; items: NewsItem[] } } | null = null;
+const unavailableImageHosts = new Set(["content-media.investing.com"]);
+
+function usableImage(value: string | null | undefined) {
+  if (!value) return null;
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" && !unavailableImageHosts.has(url.hostname) ? url.toString() : null;
+  } catch {
+    return null;
+  }
+}
 
 const decode = (s: string) =>
   s
@@ -62,7 +73,7 @@ async function fetchFeed(feed: (typeof RSS_FEEDS)[number]): Promise<NewsItem[]> 
     const url = tag(item!, "link");
     const publishedAt = parseDate(tag(item!, "pubDate"));
     if (!title || !url?.startsWith("https://") || !publishedAt) return [];
-    return [{ id: url, title, url, source: feed.source, image: image(item!), publishedAt }];
+    return [{ id: url, title, url, source: feed.source, image: usableImage(image(item!)), publishedAt }];
   });
 }
 
@@ -90,7 +101,7 @@ async function fetchAlpaca(keyId: string, secret: string): Promise<NewsItem[]> {
       title: n.headline,
       url: n.url,
       source: n.source.charAt(0).toUpperCase() + n.source.slice(1),
-      image: (n.images.find((i) => i.size === "large") ?? n.images[0])?.url ?? null,
+      image: usableImage((n.images.find((i) => i.size === "large") ?? n.images[0])?.url),
       publishedAt: n.created_at,
     }));
 }
@@ -119,6 +130,10 @@ export async function getNews(limit = 12): Promise<{ source: NewsSource; items: 
       .sort((a, b) => b.publishedAt.localeCompare(a.publishedAt));
     if (items.length) value = { source: "rss", items };
   }
-  if (value.items.length) cache = { at: now, value };
-  return { ...value, items: value.items.slice(0, limit), now };
+  const items = [
+    ...value.items.filter((item) => item.image),
+    ...value.items.filter((item) => !item.image),
+  ];
+  if (items.length) cache = { at: now, value: { ...value, items } };
+  return { ...value, items: items.slice(0, limit), now };
 }

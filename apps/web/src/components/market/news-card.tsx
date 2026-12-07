@@ -17,7 +17,17 @@ export function NewsCard({ item, now }: { item: NewsItem; now: number }) {
       rel="noopener noreferrer"
       className="glass group relative block aspect-square overflow-hidden rounded-2xl transition duration-200 hover:-translate-y-0.5 hover:border-white/25"
     >
-      {item.image ? (
+      <div aria-hidden className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-[radial-gradient(circle_at_30%_20%,rgb(56_189_248/0.32),transparent_60%),radial-gradient(circle_at_80%_90%,rgb(168_85_247/0.3),transparent_55%)]">
+        <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-black/20 text-accent shadow-lg backdrop-blur">
+          <svg width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M3 19V5m0 14h18" />
+            <path d="m6 15 4-4 3 2 5-6" />
+            <path d="M15 7h3v3" />
+          </svg>
+        </span>
+        <span className="font-mono text-[10px] uppercase tracking-[0.18em] text-white/75">Market brief</span>
+      </div>
+      {item.image && (
         // External images from many hosts, so a plain <img> rather than next/image.
         // eslint-disable-next-line @next/next/no-img-element
         <img
@@ -25,12 +35,13 @@ export function NewsCard({ item, now }: { item: NewsItem; now: number }) {
           alt=""
           loading="lazy"
           referrerPolicy="no-referrer"
+          onError={(event) => {
+            event.currentTarget.style.display = "none";
+          }}
           className="absolute inset-0 h-full w-full object-cover opacity-70 transition duration-500 group-hover:scale-105 group-hover:opacity-90"
         />
-      ) : (
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgb(56_189_248/0.25),transparent_60%),radial-gradient(circle_at_80%_90%,rgb(168_85_247/0.25),transparent_55%)]" />
       )}
-      <div className="absolute inset-0 bg-gradient-to-t from-[#05070d] via-[#05070d]/70 to-transparent" />
+      <div className="absolute inset-0 bg-gradient-to-t from-[#05070d] via-[#05070d]/50 to-transparent" />
       <div className="relative flex h-full flex-col justify-between p-4">
         <span className="glass self-start rounded-full px-2.5 py-1 text-[11px] font-medium text-white/85">
           {item.source}

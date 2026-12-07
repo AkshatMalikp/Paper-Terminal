@@ -446,7 +446,7 @@ function fx(v: number | null | undefined, digits: number, suffix = "") {
 function Stat({ label, value, sub, tone }: { label: string; value: string; sub?: string; tone?: number }) {
   const cls = tone === undefined ? "text-white" : tone >= 0 ? "text-emerald-300" : "text-rose-300";
   return (
-    <div className="bg-[#0b1020]/60 px-4 py-3">
+    <div className="bg-background/60 px-4 py-3">
       <div className="text-[10px] uppercase tracking-wider text-white/40">{label}</div>
       <div className={`mt-0.5 font-mono text-lg ${cls}`}>{value}</div>
       {sub && <div className="text-[10px] text-white/35">{sub}</div>}

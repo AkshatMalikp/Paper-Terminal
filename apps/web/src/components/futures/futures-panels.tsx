@@ -129,7 +129,7 @@ export function FuturesOrdersTable({ f, symbol }: { f: FuturesAccount; symbol?: 
       ) : (
         <div className="max-h-96 overflow-auto">
           <table className="w-full min-w-[680px] text-sm">
-            <thead className="sticky top-0 bg-[#0b1020]/90 text-left text-[11px] uppercase tracking-wider text-white/40 backdrop-blur">
+            <thead className="sticky top-0 bg-background/90 text-left text-[11px] uppercase tracking-wider text-white/40 backdrop-blur">
               <tr>
                 <th className="px-4 py-2 font-medium">Time</th>
                 <th className="px-4 py-2 font-medium">Order</th>

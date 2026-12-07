@@ -123,7 +123,7 @@ async function Specs({ params }: { params: Params }) {
       </div>
       <dl className="grid grid-cols-2 gap-px bg-white/[0.04] sm:grid-cols-3 xl:grid-cols-4">
         {items.map(([k, v]) => (
-          <div key={k} className="bg-[#070a12]/60 px-4 py-2.5">
+          <div key={k} className="bg-background/60 px-4 py-2.5">
             <dt className="text-[11px] uppercase tracking-wider text-white/40">{k}</dt>
             <dd className="mt-0.5 font-mono text-sm text-white/85">{v}</dd>
           </div>

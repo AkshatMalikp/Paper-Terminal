@@ -4,6 +4,33 @@
   --background: #05070d;
   --foreground: #e6e9ef;
   --accent: #f0b90b;
+  --background-deep: #0a0f1c;
+  --glow-one: rgb(56 189 248 / 0.28);
+  --glow-two: rgb(168 85 247 / 0.24);
+  --glow-three: rgb(16 185 129 / 0.2);
+  --grid-line: rgb(255 255 255 / 0.03);
+  --glass-start: rgb(255 255 255 / 0.09);
+  --glass-end: rgb(255 255 255 / 0.03);
+  --glass-border: rgb(255 255 255 / 0.12);
+  --glass-highlight: rgb(255 255 255 / 0.08);
+  --glass-shadow: rgb(0 0 0 / 0.35);
+  --input-fill: rgb(255 255 255 / 0.05);
+  --input-border: rgb(255 255 255 / 0.1);
+  --input-focus-glow: rgb(240 185 11 / 0.15);
+  --color-white: var(--foreground);
+  --color-amber-50: #fff8df;
+  --color-amber-100: #fff1bd;
+  --color-amber-200: #ffe58f;
+  --color-amber-300: #ffd84d;
+  --color-amber-400: #f0b90b;
+  --color-amber-500: #dca700;
+  --color-amber-600: #bd8f00;
+  --color-amber-700: #927000;
+  --color-amber-800: #6a5200;
+  --color-amber-900: #473800;
+  --color-amber-950: #281f00;
+  --color-yellow-300: #ffd84d;
+  --color-yellow-400: #f0b90b;
 }
 
 @theme inline {
@@ -20,17 +47,164 @@ body {
   font-family: var(--font-geist-sans), system-ui, sans-serif;
 }
 
-/* Dark trading-floor backdrop: deep navy with soft colour glows behind the glass. */
+.theme-shell {
+  color: var(--foreground);
+}
+
+:root[data-theme="midnight"],
+.theme-shell[data-theme="midnight"] {
+  --background: #07111d;
+  --foreground: #e3edf7;
+  --accent: #38bdf8;
+  --background-deep: #0a1a2a;
+  --glow-one: rgb(14 165 233 / 0.27);
+  --glow-two: rgb(99 102 241 / 0.2);
+  --glow-three: rgb(6 182 212 / 0.16);
+  --grid-line: rgb(186 230 253 / 0.045);
+  --glass-start: rgb(186 230 253 / 0.09);
+  --glass-end: rgb(186 230 253 / 0.025);
+  --glass-border: rgb(186 230 253 / 0.15);
+  --glass-highlight: rgb(186 230 253 / 0.09);
+  --glass-shadow: rgb(0 0 0 / 0.4);
+  --input-fill: rgb(186 230 253 / 0.055);
+  --input-border: rgb(186 230 253 / 0.14);
+  --input-focus-glow: rgb(56 189 248 / 0.18);
+  --color-white: var(--foreground);
+  --color-amber-50: #f0fbff;
+  --color-amber-100: #dff4ff;
+  --color-amber-200: #bae6fd;
+  --color-amber-300: #7dd3fc;
+  --color-amber-400: #38bdf8;
+  --color-amber-500: #0ea5e9;
+  --color-amber-600: #0284c7;
+  --color-amber-700: #0369a1;
+  --color-amber-800: #075985;
+  --color-amber-900: #0c4a6e;
+  --color-amber-950: #082f49;
+  --color-yellow-300: #7dd3fc;
+  --color-yellow-400: #38bdf8;
+}
+
+:root[data-theme="forest"],
+.theme-shell[data-theme="forest"] {
+  --background: #08140f;
+  --foreground: #e4efe8;
+  --accent: #34d399;
+  --background-deep: #0b1c14;
+  --glow-one: rgb(16 185 129 / 0.24);
+  --glow-two: rgb(20 184 166 / 0.17);
+  --glow-three: rgb(132 204 22 / 0.13);
+  --grid-line: rgb(209 250 229 / 0.04);
+  --glass-start: rgb(209 250 229 / 0.08);
+  --glass-end: rgb(209 250 229 / 0.025);
+  --glass-border: rgb(209 250 229 / 0.14);
+  --glass-highlight: rgb(209 250 229 / 0.08);
+  --glass-shadow: rgb(0 0 0 / 0.4);
+  --input-fill: rgb(209 250 229 / 0.05);
+  --input-border: rgb(209 250 229 / 0.13);
+  --input-focus-glow: rgb(52 211 153 / 0.17);
+  --color-white: var(--foreground);
+  --color-amber-50: #edfff7;
+  --color-amber-100: #d1fae5;
+  --color-amber-200: #a7f3d0;
+  --color-amber-300: #6ee7b7;
+  --color-amber-400: #34d399;
+  --color-amber-500: #10b981;
+  --color-amber-600: #059669;
+  --color-amber-700: #047857;
+  --color-amber-800: #065f46;
+  --color-amber-900: #064e3b;
+  --color-amber-950: #022c22;
+  --color-yellow-300: #6ee7b7;
+  --color-yellow-400: #34d399;
+}
+
+:root[data-theme="paper"],
+.theme-shell[data-theme="paper"] {
+  --background: #f3f0e7;
+  --foreground: #202a32;
+  --accent: #925400;
+  --background-deep: #e8e2d5;
+  --glow-one: rgb(14 116 144 / 0.1);
+  --glow-two: rgb(124 58 237 / 0.07);
+  --glow-three: rgb(22 101 52 / 0.075);
+  --grid-line: rgb(32 42 50 / 0.055);
+  --glass-start: rgb(255 255 255 / 0.8);
+  --glass-end: rgb(255 255 255 / 0.48);
+  --glass-border: rgb(32 42 50 / 0.13);
+  --glass-highlight: rgb(255 255 255 / 0.85);
+  --glass-shadow: rgb(32 42 50 / 0.12);
+  --input-fill: rgb(255 255 255 / 0.58);
+  --input-border: rgb(32 42 50 / 0.17);
+  --input-focus-glow: rgb(168 102 8 / 0.16);
+  --color-white: var(--foreground);
+  --color-amber-50: #704300;
+  --color-amber-100: #784300;
+  --color-amber-200: #854b00;
+  --color-amber-300: #a86608;
+  --color-amber-400: #925400;
+  --color-amber-500: #784300;
+  --color-amber-600: #603600;
+  --color-amber-700: #603600;
+  --color-amber-800: #4a2b04;
+  --color-amber-900: #35220b;
+  --color-amber-950: #211609;
+  --color-yellow-300: #a86608;
+  --color-yellow-400: #925400;
+  --color-emerald-200: #065f46;
+  --color-emerald-300: #047857;
+  --color-rose-200: #9f1239;
+  --color-rose-300: #be123c;
+  --color-sky-100: #075985;
+  --color-sky-200: #0369a1;
+  --color-sky-300: #0369a1;
+  --color-blue-300: #1d4ed8;
+}
+
+:root[data-theme="oled"],
+.theme-shell[data-theme="oled"] {
+  --background: #000000;
+  --foreground: #eeeeF4;
+  --accent: #a78bfa;
+  --background-deep: #05030a;
+  --glow-one: rgb(124 58 237 / 0.22);
+  --glow-two: rgb(147 51 234 / 0.16);
+  --glow-three: rgb(79 70 229 / 0.12);
+  --grid-line: rgb(221 214 254 / 0.035);
+  --glass-start: rgb(221 214 254 / 0.07);
+  --glass-end: rgb(221 214 254 / 0.015);
+  --glass-border: rgb(221 214 254 / 0.12);
+  --glass-highlight: rgb(221 214 254 / 0.07);
+  --glass-shadow: rgb(0 0 0 / 0.65);
+  --input-fill: rgb(221 214 254 / 0.04);
+  --input-border: rgb(221 214 254 / 0.12);
+  --input-focus-glow: rgb(167 139 250 / 0.18);
+  --color-white: var(--foreground);
+  --color-amber-50: #f5f3ff;
+  --color-amber-100: #ede9fe;
+  --color-amber-200: #ddd6fe;
+  --color-amber-300: #c4b5fd;
+  --color-amber-400: #a78bfa;
+  --color-amber-500: #8b5cf6;
+  --color-amber-600: #7c3aed;
+  --color-amber-700: #6d28d9;
+  --color-amber-800: #5b21b6;
+  --color-amber-900: #4c1d95;
+  --color-amber-950: #2e1065;
+  --color-yellow-300: #c4b5fd;
+  --color-yellow-400: #a78bfa;
+}
+
 .aurora {
   position: fixed;
   inset: 0;
   z-index: -1;
   overflow: hidden;
   background:
-    radial-gradient(60rem 40rem at 10% -10%, rgb(56 189 248 / 0.28), transparent 60%),
-    radial-gradient(50rem 35rem at 110% 20%, rgb(168 85 247 / 0.24), transparent 60%),
-    radial-gradient(45rem 30rem at 50% 120%, rgb(16 185 129 / 0.2), transparent 60%),
-    linear-gradient(180deg, #05070d 0%, #0a0f1c 100%);
+    radial-gradient(60rem 40rem at 10% -10%, var(--glow-one), transparent 60%),
+    radial-gradient(50rem 35rem at 110% 20%, var(--glow-two), transparent 60%),
+    radial-gradient(45rem 30rem at 50% 120%, var(--glow-three), transparent 60%),
+    linear-gradient(180deg, var(--background) 0%, var(--background-deep) 100%);
 }
 .aurora::after {
   /* faint chart grid */
@@ -38,33 +212,33 @@ body {
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(rgb(255 255 255 / 0.03) 1px, transparent 1px),
-    linear-gradient(90deg, rgb(255 255 255 / 0.03) 1px, transparent 1px);
+    linear-gradient(var(--grid-line) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
   background-size: 48px 48px;
   mask-image: radial-gradient(ellipse at center, black 40%, transparent 80%);
 }
 
 @utility glass {
-  background: linear-gradient(135deg, rgb(255 255 255 / 0.09), rgb(255 255 255 / 0.03));
-  border: 1px solid rgb(255 255 255 / 0.12);
+  background: linear-gradient(135deg, var(--glass-start), var(--glass-end));
+  border: 1px solid var(--glass-border);
   box-shadow:
-    0 8px 32px rgb(0 0 0 / 0.35),
-    inset 0 1px 0 rgb(255 255 255 / 0.08);
+    0 8px 32px var(--glass-shadow),
+    inset 0 1px 0 var(--glass-highlight);
   backdrop-filter: blur(20px) saturate(140%);
   -webkit-backdrop-filter: blur(20px) saturate(140%);
 }
 
 @utility glass-input {
-  background: rgb(255 255 255 / 0.05);
-  border: 1px solid rgb(255 255 255 / 0.1);
+  background: var(--input-fill);
+  border: 1px solid var(--input-border);
   backdrop-filter: blur(8px);
   -webkit-backdrop-filter: blur(8px);
   transition: border-color 150ms, background-color 150ms, box-shadow 150ms;
   &:focus {
     outline: none;
-    border-color: rgb(240 185 11 / 0.6);
-    background: rgb(255 255 255 / 0.08);
-    box-shadow: 0 0 0 3px rgb(240 185 11 / 0.15);
+    border-color: var(--accent);
+    background: var(--glass-start);
+    box-shadow: 0 0 0 3px var(--input-focus-glow);
   }
 }
 
@@ -73,6 +247,17 @@ body {
   to { transform: translateX(-50%); }
 }
 
+@keyframes navigation-progress {
+  0% { transform: translateX(-120%); }
+  60% { transform: translateX(160%); }
+  100% { transform: translateX(360%); }
+}
+
+.navigation-progress-indicator {
+  animation: navigation-progress 1.2s ease-in-out infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-\[tape_40s_linear_infinite\] { animation: none; }
+  .navigation-progress-indicator { animation: none; width: 100%; }
 }

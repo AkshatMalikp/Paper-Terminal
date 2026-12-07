@@ -360,7 +360,7 @@ export function AdvancedChart({
         )}
         <div ref={containerRef} className="absolute inset-0" />
         {loading && (
-          <div className="absolute inset-0 z-20 flex items-center justify-center bg-[#05070d]/40 backdrop-blur-[2px]">
+          <div className="absolute inset-0 z-20 flex items-center justify-center bg-background/40 backdrop-blur-[2px]">
             <span className="glass rounded-full px-4 py-1.5 text-xs text-white/70">Loading {range}…</span>
           </div>
         )}

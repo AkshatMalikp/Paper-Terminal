@@ -2,9 +2,13 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import { TickerSearch } from "@/components/market/ticker-search";
 import { TickerTape } from "@/components/market/ticker-tape";
+import { getSession } from "@/lib/session";
 import { getTopTickers } from "@/lib/market";
 import { isMarketOpen } from "@/lib/prices";
+import { getUserTheme } from "@/lib/theme-preference";
+import type { ThemeId } from "@/lib/theme-options";
 import { Sidebar } from "./sidebar";
+import { ThemeSync } from "./theme-sync";
 
 async function MarketStatus() {
   await connection();
@@ -26,7 +30,23 @@ async function Tape() {
 /** Full-width terminal layout: left rail, sticky search + tape, then the page. */
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="relative min-h-screen lg:pl-[220px]">
+    <Suspense fallback={<ShellFrame>{children}</ShellFrame>}>
+      <ThemedShell>{children}</ThemedShell>
+    </Suspense>
+  );
+}
+
+async function ThemedShell({ children }: { children: React.ReactNode }) {
+  await connection();
+  const session = await getSession();
+  const theme: ThemeId = session ? await getUserTheme(session.user.id) : "terminal";
+  return <ShellFrame theme={theme}>{children}</ShellFrame>;
+}
+
+function ShellFrame({ children, theme }: { children: React.ReactNode; theme?: ThemeId }) {
+  return (
+    <div data-theme={theme} className="theme-shell relative min-h-screen lg:pl-[220px]">
+      {theme && <ThemeSync theme={theme} />}
       <div className="aurora" aria-hidden />
       {/* usePathname on dynamic routes needs a Suspense boundary under cacheComponents */}
       <Suspense
@@ -45,7 +65,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           }
         />
       </Suspense>
-      <div className="sticky top-[49px] z-20 flex items-center gap-3 border-b border-white/[0.06] bg-[#05070d]/60 px-3 py-2 backdrop-blur-xl lg:top-0 lg:px-4">
+      <div className="sticky top-[49px] z-20 flex items-center gap-3 border-b border-white/[0.06] bg-background/60 px-3 py-2 backdrop-blur-xl lg:top-0 lg:px-4">
         <div className="w-full shrink-0 sm:w-80">
           <TickerSearch size="sm" />
         </div>
