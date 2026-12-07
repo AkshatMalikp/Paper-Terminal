@@ -1,9 +1,11 @@
 # Strategies (Python)
 
-All trading strategies for Paper Terminal live here, in Python. They read the processed WRDS
-futures data from `../data-pipeline/data/processed/` and write results to `output/`. Both
-folders hold licensed data and are gitignored. The Next.js app is only the UI: it can load the
-JSON and CSV outputs later.
+All strategy and backtest logic for Paper Terminal lives here, in Python. The research strategies
+read processed WRDS futures data from `../data-pipeline/data/processed/` and write results to
+`output/`. Both folders hold licensed data and are gitignored. The custom-strategy engine is
+separate: it accepts a validated JSON rule spec, uses Yahoo daily bars only, and never reads or
+ships WRDS data. The Next.js app builds specs and renders Python results; it never executes
+user-written code.
 
 ## Strategy 8: fast trend following (Carver, *Advanced Futures Trading Strategies*)
 
@@ -14,6 +16,18 @@ python3.12 -m unittest discover tests               # synthetic sanity tests
 ```
 
 Only `pandas` and `numpy` are needed (`requirements.txt`).
+
+### Custom Strategy workbench
+
+The web app invokes the declarative custom engine with:
+
+```bash
+cd strategies && printf '%s' '<JSON spec>' | python3 -m carver api custom_backtest
+```
+
+Yahoo daily downloads are cached for 12 hours in the system temporary directory (or
+`CARVER_YAHOO_CACHE` if configured). Web backtests are capped at 30 seconds and three runs per
+user per minute. Test the Python engines with `python3 -m unittest discover tests`.
 
 ### What it does
 

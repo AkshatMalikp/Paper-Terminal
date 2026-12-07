@@ -152,11 +152,12 @@ def signal(params: dict) -> dict:
 def main(command: str) -> int:
     try:
         params = json.load(sys.stdin)
-        from . import api27, api30, learn
+        from . import api27, api30, custom, learn
         handlers = {"backtest": backtest, "signal": signal,
                     "backtest27": api27.backtest, "signal27": api27.signal,
                     "backtest30": api30.backtest, "signal30": api30.signal,
-                    "learn8": learn.learn8, "learn27": learn.learn27, "learn30": learn.learn30}
+                    "learn8": learn.learn8, "learn27": learn.learn27, "learn30": learn.learn30,
+                    "custom_backtest": custom.backtest}
         if command not in handlers:
             raise ValueError(f"unknown command {command}; use one of {', '.join(handlers)}")
         result = handlers[command](params)

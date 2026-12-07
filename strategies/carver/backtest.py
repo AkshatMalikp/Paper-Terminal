@@ -81,7 +81,9 @@ def _idm_schedule(prep: dict[str, pd.DataFrame], cfg: dict) -> tuple[dict[int, p
     for y in years:
         hist = w[w.index.year <= y]
         c = hist.corr(min_periods=52).clip(lower=0).fillna(1.0)
-        np.fill_diagonal(c.values, 1.0)
+        matrix = c.to_numpy(copy=True)
+        np.fill_diagonal(matrix, 1.0)
+        c = pd.DataFrame(matrix, index=c.index, columns=c.columns)
         corr_by_year[y + 1] = c
     return corr_by_year, years
 

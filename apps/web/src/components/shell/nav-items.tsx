@@ -3,6 +3,7 @@ export const NAV = [
   { href: "/", label: "Markets", icon: "markets", auth: false },
   { href: "/futures", label: "Futures", icon: "futures", auth: false },
   { href: "/strategies", label: "Strategies", icon: "strategies", auth: false },
+  { href: "/custom-strategy", label: "Custom Strategy", icon: "custom-strategy", auth: true },
   { href: "/dashboard", label: "Dashboard", icon: "dashboard", auth: true },
   { href: "/portfolio", label: "Portfolio", icon: "portfolio", auth: true },
 ] as const;
@@ -46,6 +47,15 @@ export function Icon({ name, className = "h-4 w-4" }: { name: string; className?
       return (
         <svg viewBox="0 0 24 24" className={className} {...common} aria-hidden>
           <path d="M3 12h4l3-7 4 14 3-7h4" />
+        </svg>
+      );
+    case "custom-strategy":
+      return (
+        <svg viewBox="0 0 24 24" className={className} {...common} aria-hidden>
+          <path d="M4 5h16M4 12h9M4 19h16" />
+          <circle cx="16" cy="12" r="2" />
+          <circle cx="9" cy="5" r="2" />
+          <circle cx="14" cy="19" r="2" />
         </svg>
       );
     default:

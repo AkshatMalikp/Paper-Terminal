@@ -53,6 +53,13 @@ The image sets `BACKTEST_SOURCE=saved` and `CARVER_DATA_MODE=yahoo`:
   yearly returns), never prices. If someone picks settings that were not saved, the site shows the closest saved
   run with the same markets and says which settings it used.
 - **Live signals** for Strategies 27 and 30 use Yahoo prices instead of WRDS (Strategy 8 already did).
+- **Custom Strategy** runs validated, declarative specs against Yahoo daily bars in Python; saved specs and
+  their latest summary are stored per user in Postgres. It does not use or package WRDS data. Runs are limited
+  to 30 seconds and three per user per minute.
+
+The custom-strategy tables are created by the normal Drizzle migration at container startup. For a local
+database, run `npm run db:migrate` from the repository root before using the page. No additional environment
+variables are required; the page uses the existing `STRATEGY_PYTHON` and `STRATEGIES_DIR` runtime settings.
 
 Compute and upload the results on your Mac, where the WRDS files are:
 

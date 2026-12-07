@@ -13,6 +13,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import tempfile
 import time
 import urllib.parse
 import urllib.request
@@ -37,7 +38,7 @@ YAHOO_ROOTS = {
 def _fetch_json(url: str, timeout: float) -> dict:
     """GET a Yahoo URL. If CARVER_YAHOO_CACHE names a folder, responses are reused for 12 hours
     (used by the batch that precomputes backtests, which asks for the same bars many times)."""
-    cache = os.environ.get("CARVER_YAHOO_CACHE")
+    cache = os.environ.get("CARVER_YAHOO_CACHE") or str(Path(tempfile.gettempdir()) / "paper-terminal-yahoo-cache")
     f = Path(cache) / (hashlib.sha1(url.encode()).hexdigest() + ".json") if cache else None
     if f is not None and f.exists() and time.time() - f.stat().st_mtime < 12 * 3600:
         return json.loads(f.read_text())
@@ -46,7 +47,9 @@ def _fetch_json(url: str, timeout: float) -> dict:
         body = json.load(r)
     if f is not None:
         f.parent.mkdir(parents=True, exist_ok=True)
-        f.write_text(json.dumps(body))
+        tmp = f.with_name(f"{f.name}.{os.getpid()}.tmp")
+        tmp.write_text(json.dumps(body))
+        os.replace(tmp, f)
     return body
 
 
@@ -68,7 +71,10 @@ def chart(symbol: str, interval: str, rng: str, timeout: float = 20) -> pd.DataF
     res = res[0]
     ts = res.get("timestamp") or []
     q = (res.get("indicators") or {}).get("quote", [{}])[0]
-    df = pd.DataFrame({"close": q.get("close", []), "volume": q.get("volume", [])},
+    df = pd.DataFrame({
+        "open": q.get("open", []), "high": q.get("high", []), "low": q.get("low", []),
+        "close": q.get("close", []), "volume": q.get("volume", []),
+    },
                       index=pd.to_datetime(ts, unit="s", utc=True).tz_convert(NY))
     meta = res.get("meta", {})
     df.attrs["last_price"] = meta.get("regularMarketPrice")
